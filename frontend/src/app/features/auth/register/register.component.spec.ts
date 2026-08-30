@@ -47,6 +47,91 @@ describe('RegisterComponent', () => {
     httpTesting.expectNone('/api/auth/register');
   });
 
+  it('rejects a name shorter than 3 characters without sending a request', () => {
+    const fixture = TestBed.createComponent(RegisterComponent);
+    const component = fixture.componentInstance;
+
+    component.form.setValue({
+      name: 'ab',
+      email: 'ada@example.com',
+      password: 'secret123',
+      confirmPassword: 'secret123',
+    });
+
+    component.submit();
+
+    expect(component.form.invalid).toBeTrue();
+    httpTesting.expectNone('/api/auth/register');
+  });
+
+  it('rejects a name longer than 100 characters without sending a request', () => {
+    const fixture = TestBed.createComponent(RegisterComponent);
+    const component = fixture.componentInstance;
+
+    component.form.setValue({
+      name: 'a'.repeat(101),
+      email: 'ada@example.com',
+      password: 'secret123',
+      confirmPassword: 'secret123',
+    });
+
+    component.submit();
+
+    expect(component.form.invalid).toBeTrue();
+    httpTesting.expectNone('/api/auth/register');
+  });
+
+  it('rejects an invalid email without sending a request', () => {
+    const fixture = TestBed.createComponent(RegisterComponent);
+    const component = fixture.componentInstance;
+
+    component.form.setValue({
+      name: 'Ada Lovelace',
+      email: 'not-an-email',
+      password: 'secret123',
+      confirmPassword: 'secret123',
+    });
+
+    component.submit();
+
+    expect(component.form.invalid).toBeTrue();
+    httpTesting.expectNone('/api/auth/register');
+  });
+
+  it('rejects an email longer than 254 characters without sending a request', () => {
+    const fixture = TestBed.createComponent(RegisterComponent);
+    const component = fixture.componentInstance;
+
+    component.form.setValue({
+      name: 'Ada Lovelace',
+      email: `${'a'.repeat(243)}@example.com`,
+      password: 'secret123',
+      confirmPassword: 'secret123',
+    });
+
+    component.submit();
+
+    expect(component.form.invalid).toBeTrue();
+    httpTesting.expectNone('/api/auth/register');
+  });
+
+  it('rejects a password shorter than 6 characters without sending a request', () => {
+    const fixture = TestBed.createComponent(RegisterComponent);
+    const component = fixture.componentInstance;
+
+    component.form.setValue({
+      name: 'Ada Lovelace',
+      email: 'ada@example.com',
+      password: '12345',
+      confirmPassword: '12345',
+    });
+
+    component.submit();
+
+    expect(component.form.invalid).toBeTrue();
+    httpTesting.expectNone('/api/auth/register');
+  });
+
   it('sends a valid form to the auth endpoint', () => {
     const fixture = TestBed.createComponent(RegisterComponent);
     const component = fixture.componentInstance;

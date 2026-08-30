@@ -30,7 +30,10 @@ describe('RegisterService', () => {
       confirmPassword: 'secret123',
     };
 
-    service.register(request).subscribe();
+    let response: unknown;
+    service.register(request).subscribe((value) => {
+      response = value;
+    });
 
     const httpRequest = httpTesting.expectOne('/api/auth/register');
     expect(httpRequest.request.method).toBe('POST');
@@ -39,5 +42,6 @@ describe('RegisterService', () => {
       { id: 'id', name: 'Ada Lovelace', email: 'ada@example.com' },
       { status: 201, statusText: 'Created' },
     );
+    expect(response).toEqual({ id: 'id', name: 'Ada Lovelace', email: 'ada@example.com' });
   });
 });
