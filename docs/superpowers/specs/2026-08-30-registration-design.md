@@ -191,7 +191,7 @@ namespace AuthApp.Application.Common.Abstractions.Security;
 
 public interface IPasswordHasher
 {
-    string Hash(User user, string password);
+    string Hash(string password);
 }
 ```
 
