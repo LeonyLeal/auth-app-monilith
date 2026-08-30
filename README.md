@@ -57,9 +57,8 @@ The API is available at `http://localhost:8080`; its health endpoint is
 Terminal 2 — frontend:
 
 ```bash
-cd frontend
-npm ci
-npm start -- --host localhost --port 4200
+npm --prefix frontend ci
+npm --prefix frontend start -- --host localhost --port 4200
 ```
 
 Open the client at `http://localhost:4200`. The committed `package-lock.json`
@@ -67,8 +66,10 @@ is the source of truth for reproducible installs, so use `npm ci` for a clean
 or CI-style installation. Use `npm install` only when you intentionally want
 to change dependencies and update the lockfile. `npm install --frozen-lockfile`
 is not the npm command for this project; that flag belongs to other package
-managers such as pnpm. The current foundation shell does not call the API yet;
-the authentication feature slice will add the client API integration.
+managers such as pnpm. Alternatively, run `cd frontend`, then use `npm ci` and
+`npm start -- --host localhost --port 4200`. The current foundation shell does
+not call the API yet; the authentication feature slice will add the client API
+integration.
 
 Do not commit `.env` or real signing keys. The values in `.env.example` are
 development placeholders. The UI environment label is informational only; it
