@@ -27,7 +27,10 @@ describe('RegisterComponent', () => {
     component.submit();
 
     expect(component.form.invalid).toBeTrue();
-    expect(component.form.controls.name.hasError('minlength')).toBeTrue();
+    expect(component.form.controls.name.hasError('required')).toBeTrue();
+    expect(component.form.controls.email.hasError('required')).toBeTrue();
+    expect(component.form.controls.password.hasError('required')).toBeTrue();
+    expect(component.form.controls.confirmPassword.hasError('required')).toBeTrue();
     httpTesting.expectNone('/api/auth/register');
   });
 
@@ -45,7 +48,7 @@ describe('RegisterComponent', () => {
     component.submit();
 
     expect(component.form.invalid).toBeTrue();
-    expect(component.form.controls.name.hasError('maxlength')).toBeTrue();
+    expect(component.form.hasError('passwordMismatch')).toBeTrue();
     httpTesting.expectNone('/api/auth/register');
   });
 
@@ -63,7 +66,7 @@ describe('RegisterComponent', () => {
     component.submit();
 
     expect(component.form.invalid).toBeTrue();
-    expect(component.form.controls.email.hasError('email')).toBeTrue();
+    expect(component.form.controls.name.hasError('minlength')).toBeTrue();
     httpTesting.expectNone('/api/auth/register');
   });
 
@@ -81,7 +84,7 @@ describe('RegisterComponent', () => {
     component.submit();
 
     expect(component.form.invalid).toBeTrue();
-    expect(component.form.controls.email.hasError('maxlength')).toBeTrue();
+    expect(component.form.controls.name.hasError('maxlength')).toBeTrue();
     httpTesting.expectNone('/api/auth/register');
   });
 
@@ -99,7 +102,7 @@ describe('RegisterComponent', () => {
     component.submit();
 
     expect(component.form.invalid).toBeTrue();
-    expect(component.form.controls.password.hasError('minlength')).toBeTrue();
+    expect(component.form.controls.email.hasError('email')).toBeTrue();
     httpTesting.expectNone('/api/auth/register');
   });
 
@@ -117,6 +120,7 @@ describe('RegisterComponent', () => {
     component.submit();
 
     expect(component.form.invalid).toBeTrue();
+    expect(component.form.controls.email.hasError('maxlength')).toBeTrue();
     httpTesting.expectNone('/api/auth/register');
   });
 
@@ -134,6 +138,7 @@ describe('RegisterComponent', () => {
     component.submit();
 
     expect(component.form.invalid).toBeTrue();
+    expect(component.form.controls.password.hasError('minlength')).toBeTrue();
     httpTesting.expectNone('/api/auth/register');
   });
 
