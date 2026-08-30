@@ -299,6 +299,7 @@ The database volume is named and mounted at `/app/data`. A seed is not required 
 - The API creates and validates its own signed access tokens.
 - The client sends tokens using the HTTP Bearer scheme.
 - No external authentication provider is used.
+- The default access-token lifetime is 30 minutes and is configurable through environment variables.
 - Token claims are limited to `sub`, `iss`, `aud`, `iat`, and `exp`.
 - User name and email are intentionally excluded from the token because they can change.
 - Issuer, audience, signing key, expiration, signature, and algorithm are validated.
@@ -307,6 +308,24 @@ The database volume is named and mounted at `/app/data`. A seed is not required 
 - The frontend keeps the access token for the browser session and removes it on logout.
 - Without refresh tokens or revocation, logout is client-side token removal; this limitation is accepted for the challenge.
 - Production deployment must use HTTPS. Local Compose may use HTTP for evaluator simplicity.
+
+### Session storage decision
+
+The Angular client will use `sessionStorage` for the access token because the agreed Bearer-header flow needs the token available after a page reload. `sessionStorage` is limited to the current browser tab and is cleared when that tab closes. It is preferred over `localStorage` for this challenge because it avoids longer-lived persistence.
+
+This is a pragmatic browser-client compromise, not a complete XSS defense: JavaScript running in the application origin can read either storage mechanism. An in-memory-only token would reduce persistence exposure but would log the user out on every reload. An HttpOnly/Secure/SameSite cookie or BFF would provide a stronger production browser session, but would be a different authentication design from the requested Bearer-token client.
+
+### Refresh-token and revocation decision
+
+Refresh tokens are not included in the initial implementation. They would require persistent refresh-token records, rotation, expiration, replay detection, revocation, cleanup, additional tests, and a separate browser-storage policy. Server-side access-token revocation is also excluded because a JWT blacklist or per-user token-version lookup would add state and database work to every authenticated request.
+
+The selected design accepts the short period during which a stolen access token remains valid. The 30-minute default limits that window while avoiding the technical debt of a second token lifecycle. Refresh tokens or revocation can be added later if the product gains long-lived sessions, forced logout, multi-device session management, or a higher revocation requirement.
+
+### UI environment label and diagnostics
+
+The frontend may display a non-security environment label configured with values such as `dev`, `client-hml`, or `prod`. This label is informational only: client-side environment values are visible and can be modified by users, so they must never enable security behavior or identify secrets.
+
+An authentication diagnostics panel is not part of the initial product scope. If added for development or homologation, it may display only safe metadata such as the environment label, whether a token is present, and its expiration time. It must never display the complete JWT, signing key, password, or other credentials, and it must be disabled in production builds.
 
 ## 11. Testing and validation
 
@@ -382,6 +401,8 @@ The following decisions are part of this baseline:
 - Use SQLite with EF Core migrations and a Docker volume.
 - Use reusable application exceptions mapped by one global API handler.
 - Keep API user objects limited to `id`, `name`, and `email`.
+- Use a 30-minute access token with `sessionStorage`, without refresh tokens or server-side token revocation.
+- Treat `dev`, `client-hml`, and `prod` UI environment labels as informational only.
 - Keep the product limited to the required single-user authentication/profile flow.
 
 This document is the design proposal for review. Implementation begins only after this baseline is accepted.
