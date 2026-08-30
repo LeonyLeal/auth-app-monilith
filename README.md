@@ -71,15 +71,14 @@ managers such as pnpm. Alternatively, run `cd frontend`, then use `npm ci` and
 not call the API yet; the authentication feature slice will add the client API
 integration.
 
-### Troubleshooting inherited Yarn PnP errors
+### npm lifecycle scripts
 
-If Angular reports `The Yarn Plug'n'Play manifest forbids importing` while this
-project is using npm, check for a `.pnp.cjs` file in a parent directory. A
-parent Yarn PnP project can be discovered by Angular's bundler even when this
-project has its own `node_modules` and `package-lock.json`. Run the project
-from a directory outside that PnP project, or configure the parent Yarn
-workspace to ignore this project. Do not delete a parent `.pnp.cjs` unless you
-know which workspace owns it.
+The frontend `package.json` contains an `allowScripts` policy for the trusted
+native/tooling dependencies required by Angular and Spartan UI. Keep this
+policy when using current npm/Node versions; removing it can prevent native
+build scripts from running and cause misleading dependency-resolution errors.
+If npm reports a new pending script after a dependency update, review it and
+approve it with `npm approve-scripts` before committing the updated policy.
 
 Do not commit `.env` or real signing keys. The values in `.env.example` are
 development placeholders. The UI environment label is informational only; it
