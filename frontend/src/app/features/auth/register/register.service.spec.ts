@@ -42,6 +42,7 @@ describe('RegisterService', () => {
       { id: 'id', name: 'Ada Lovelace', email: 'ada@example.com' },
       { status: 201, statusText: 'Created' },
     );
+    expect(Object.keys(response as object).sort()).toEqual(['email', 'id', 'name']);
     expect(response).toEqual({ id: 'id', name: 'Ada Lovelace', email: 'ada@example.com' });
   });
 });
