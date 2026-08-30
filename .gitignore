@@ -21,6 +21,9 @@ npm-debug.log*
 *.db-shm
 *.db-wal
 
+# Local feature worktrees
+.worktrees/
+
 # IDE and OS files
 .vs/
 .vscode/
