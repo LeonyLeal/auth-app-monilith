@@ -42,9 +42,11 @@ public sealed class RegisterUserHandlerTests
     [InlineData("", "ada@example.com", "secret123", "secret123", "name")]
     [InlineData("   ", "ada@example.com", "secret123", "secret123", "name")]
     [InlineData("ab", "ada@example.com", "secret123", "secret123", "name")]
+    [InlineData("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "ada@example.com", "secret123", "secret123", "name")]
     [InlineData("Ada", "", "secret123", "secret123", "email")]
     [InlineData("Ada", "   ", "secret123", "secret123", "email")]
     [InlineData("Ada", "not-an-email", "secret123", "secret123", "email")]
+    [InlineData("Ada", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.com", "secret123", "secret123", "email")]
     [InlineData("Ada", "ada@example.com", "", "", "password")]
     [InlineData("Ada", "ada@example.com", "   ", "   ", "password")]
     [InlineData("Ada", "ada@example.com", "12345", "12345", "password")]
@@ -64,6 +66,28 @@ public sealed class RegisterUserHandlerTests
 
         Assert.Equal("validation_error", error.Code);
         Assert.Contains(field, error.Errors.Keys);
+    }
+
+    [Fact]
+    public async Task HandleAsync_aggregates_all_validation_errors_into_one_exception()
+    {
+        var handler = new RegisterUserHandler(new FakeUserRepository(), new FakePasswordHasher());
+
+        var error = await Assert.ThrowsAsync<ValidationException>(() =>
+            handler.HandleAsync(
+                new RegisterUserCommand(
+                    "  ",
+                    "invalid-email",
+                    "123",
+                    "456"),
+                CancellationToken.None));
+
+        Assert.Equal("validation_error", error.Code);
+        Assert.Equal(4, error.Errors.Count);
+        Assert.Contains("name", error.Errors.Keys);
+        Assert.Contains("email", error.Errors.Keys);
+        Assert.Contains("password", error.Errors.Keys);
+        Assert.Contains("confirmPassword", error.Errors.Keys);
     }
 
     [Fact]
