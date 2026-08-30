@@ -1,0 +1,30 @@
+# .NET build output
+**/bin/
+**/obj/
+
+# Test output and coverage
+**/TestResults/
+coverage/
+
+# Angular and Node dependencies/build output
+frontend/node_modules/
+frontend/dist/
+.angular/
+npm-debug.log*
+
+# Local environment and secrets
+.env
+!.env.example
+
+# SQLite runtime files
+*.db
+*.db-shm
+*.db-wal
+
+# IDE and OS files
+.vs/
+.vscode/
+*.user
+*.suo
+.DS_Store
+Thumbs.db
