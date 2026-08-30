@@ -412,4 +412,6 @@ The following decisions are part of this baseline:
 - Use Spartan UI with Tailwind CSS v4 for the Angular visual system.
 - Keep the product limited to the required single-user authentication/profile flow.
 
-This document is the design proposal for review. Implementation begins only after this baseline is accepted.
+The baseline was accepted for implementation on 2026-08-30. The initial
+foundation round is now represented by the project-foundation plan and its
+focused commits; product feature slices remain intentionally pending.

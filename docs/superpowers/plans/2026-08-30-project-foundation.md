@@ -4,9 +4,9 @@
 
 **Goal:** Create a buildable .NET/Angular project foundation that starts through Docker Compose and is ready for feature-by-feature implementation.
 
-**Architecture:** Use a modular monolith with an ASP.NET Core 8 API split into API, Application, Domain, and Infrastructure projects. Use an Angular 20 standalone frontend with Spartan UI and Tailwind CSS v4, served by Nginx, with Nginx proxying /api requests to the backend. SQLite will be mounted as a named volume for later EF Core migrations.
+**Architecture:** Use a modular monolith with an ASP.NET Core 8 API split into API, Application, Domain, and Infrastructure projects. Use an Angular 21 standalone frontend with Spartan UI and Tailwind CSS v4, served by Nginx, with Nginx proxying /api requests to the backend. SQLite will be mounted as a named volume for later EF Core migrations.
 
-**Tech Stack:** .NET 8 SDK/runtime, ASP.NET Core Web API, C#, Angular 20, Spartan UI, Tailwind CSS v4, Node.js 20 for the frontend build, Nginx, Docker Compose, SQLite, xUnit, and strict TypeScript.
+**Tech Stack:** .NET 8 SDK/runtime, ASP.NET Core Web API, C#, Angular 21, Spartan UI, Tailwind CSS v4, Node.js 20 for the frontend build, Nginx, Docker Compose, SQLite, xUnit, and strict TypeScript.
 
 **Spec:** docs/superpowers/specs/2026-08-30-auth-app-design.md
 
@@ -165,7 +165,7 @@ git commit -m "chore: scaffold backend solution boundaries"
 Run:
 
 ~~~powershell
-npx --yes @angular/cli@20 new auth-app-client --directory frontend --routing --style=css --standalone --strict --skip-git --skip-tests=false
+npx --yes @angular/cli@21 new auth-app-client --directory frontend --routing --style=css --standalone --strict --skip-git --skip-tests=false
 ~~~
 
 - [ ] **Step 2: Install and initialize the Angular visual system**
@@ -348,7 +348,7 @@ The README must include:
 
 - [ ] **Step 2: Add the project-foundation ADR**
 
-Record the decision to use two application roots, Docker Compose with two services, Nginx API proxying, .NET 8, Angular 20, Spartan UI, Tailwind CSS v4, and SQLite volume persistence. Explain that the backend is the only component that will access SQLite.
+Record the decision to use two application roots, Docker Compose with two services, Nginx API proxying, .NET 8, Angular 21, Spartan UI, Tailwind CSS v4, and SQLite volume persistence. Explain that the backend is the only component that will access SQLite.
 
 - [ ] **Step 3: Update the SDD design status**
 

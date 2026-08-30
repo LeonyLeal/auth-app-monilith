@@ -1,0 +1,6 @@
+{
+  "$schema": "https://www.spartan.ng/schema.json",
+  "componentsPath": "libs/ui",
+  "importAlias": "@spartan-ng/helm",
+  "style": "nova"
+}
