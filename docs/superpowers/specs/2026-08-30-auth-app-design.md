@@ -170,6 +170,12 @@ The selected architecture is a modular monolith. It is a single deployable busin
 - **Dashboard feature:** protected welcome page.
 - **Profile feature:** profile loading, editing, validation, and feedback.
 
+### UI system
+
+The frontend will use Spartan UI, an Angular component system inspired by the Shadcn UI philosophy, together with Tailwind CSS v4. The accessible behavior primitives remain package dependencies while the styled component code is copied into the repository, keeping the visual layer customizable and reviewable. Only the components needed by this application will be added, such as buttons, fields, inputs, cards, alerts, and loading indicators.
+
+The original React Shadcn UI package will not be used because the application frontend is Angular.
+
 ### Runtime topology
 
 ```text
@@ -403,6 +409,7 @@ The following decisions are part of this baseline:
 - Keep API user objects limited to `id`, `name`, and `email`.
 - Use a 30-minute access token with `sessionStorage`, without refresh tokens or server-side token revocation.
 - Treat `dev`, `client-hml`, and `prod` UI environment labels as informational only.
+- Use Spartan UI with Tailwind CSS v4 for the Angular visual system.
 - Keep the product limited to the required single-user authentication/profile flow.
 
 This document is the design proposal for review. Implementation begins only after this baseline is accepted.

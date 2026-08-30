@@ -4,9 +4,9 @@
 
 **Goal:** Create a buildable .NET/Angular project foundation that starts through Docker Compose and is ready for feature-by-feature implementation.
 
-**Architecture:** Use a modular monolith with an ASP.NET Core 8 API split into API, Application, Domain, and Infrastructure projects. Use an Angular 20 standalone frontend served by Nginx, with Nginx proxying /api requests to the backend. SQLite will be mounted as a named volume for later EF Core migrations.
+**Architecture:** Use a modular monolith with an ASP.NET Core 8 API split into API, Application, Domain, and Infrastructure projects. Use an Angular 20 standalone frontend with Spartan UI and Tailwind CSS v4, served by Nginx, with Nginx proxying /api requests to the backend. SQLite will be mounted as a named volume for later EF Core migrations.
 
-**Tech Stack:** .NET 8 SDK/runtime, ASP.NET Core Web API, C#, Angular 20, Node.js 20 for the frontend build, Nginx, Docker Compose, SQLite, xUnit, and strict TypeScript.
+**Tech Stack:** .NET 8 SDK/runtime, ASP.NET Core Web API, C#, Angular 20, Spartan UI, Tailwind CSS v4, Node.js 20 for the frontend build, Nginx, Docker Compose, SQLite, xUnit, and strict TypeScript.
 
 **Spec:** docs/superpowers/specs/2026-08-30-auth-app-design.md
 
@@ -142,12 +142,15 @@ git commit -m "chore: scaffold backend solution boundaries"
 - Create: frontend/src/app/app.config.ts
 - Create: frontend/src/app/app.routes.ts
 - Create: frontend/src/app/app.component.ts
+- Create: frontend/src/styles.css
+- Create: frontend/components.json
 - Create: frontend/src/app/core/
 - Create: frontend/src/app/features/
 
 **Responsibilities:**
 
 - Establish a strict standalone Angular application.
+- Establish Spartan UI and Tailwind CSS v4 with only the components needed by the application.
 - Reserve clear feature boundaries for auth, dashboard, and profile.
 - Provide a minimal shell that can be served by Nginx before product features are added.
 
@@ -162,10 +165,24 @@ git commit -m "chore: scaffold backend solution boundaries"
 Run:
 
 ~~~powershell
-npx --yes @angular/cli@20 new auth-app-client --directory frontend --routing --style=scss --standalone --strict --skip-git --skip-tests=false
+npx --yes @angular/cli@20 new auth-app-client --directory frontend --routing --style=css --standalone --strict --skip-git --skip-tests=false
 ~~~
 
-- [ ] **Step 2: Create the feature and core directories**
+- [ ] **Step 2: Install and initialize the Angular visual system**
+
+Run from the frontend directory:
+
+~~~powershell
+npm install @spartan-ng/brain @angular/cdk
+npm install --save-dev @spartan-ng/cli tailwindcss @tailwindcss/postcss
+npx ng g @spartan-ng/cli:init
+npx ng g @spartan-ng/cli:ui-theme
+npx ng g @spartan-ng/cli:ui button input field card alert spinner
+~~~
+
+Confirm that Tailwind CSS v4 is imported by frontend/src/styles.css, that the Spartan theme is configured, and that the generated styled components live in the repository rather than being consumed as an opaque UI bundle.
+
+- [ ] **Step 3: Create the feature and core directories**
 
 Create these directories and add a short responsibility comment to each initial barrel or placeholder file:
 
@@ -182,13 +199,13 @@ frontend/src/app/shared/
 
 Do not add authentication behavior in this task; the directories establish the boundaries used by later plans.
 
-- [ ] **Step 3: Add the foundation page and environment label**
+- [ ] **Step 4: Add the foundation page and environment label**
 
 The root component must render a simple foundation page and read a compile-time UI_ENVIRONMENT_LABEL value. The default local value is dev; the UI must display a disclaimer that the label is informational only and does not control security.
 
 The label must not contain secrets and must not be used in guards, interceptors, token handling, or backend authorization.
 
-- [ ] **Step 4: Run the frontend build and tests**
+- [ ] **Step 5: Run the frontend build and tests**
 
 Run:
 
@@ -200,7 +217,7 @@ npm --prefix frontend test -- --watch=false
 
 Expected after implementation: build succeeds and the generated tests pass.
 
-- [ ] **Step 5: Commit the frontend foundation**
+- [ ] **Step 6: Commit the frontend foundation**
 
 ~~~powershell
 git add frontend
@@ -319,6 +336,7 @@ The README must include:
 
 - Project purpose.
 - Technology stack.
+- Spartan UI and Tailwind CSS usage, including the fact that styled components are owned in the repository.
 - Root directory layout.
 - Required Docker installation.
 - docker compose up startup command.
@@ -330,7 +348,7 @@ The README must include:
 
 - [ ] **Step 2: Add the project-foundation ADR**
 
-Record the decision to use two application roots, Docker Compose with two services, Nginx API proxying, .NET 8, Angular 20, and SQLite volume persistence. Explain that the backend is the only component that will access SQLite.
+Record the decision to use two application roots, Docker Compose with two services, Nginx API proxying, .NET 8, Angular 20, Spartan UI, Tailwind CSS v4, and SQLite volume persistence. Explain that the backend is the only component that will access SQLite.
 
 - [ ] **Step 3: Update the SDD design status**
 
