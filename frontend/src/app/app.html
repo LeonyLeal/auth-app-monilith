@@ -8,48 +8,7 @@
     </div>
   </header>
 
-  <main class="mx-auto flex max-w-6xl flex-col gap-10 px-6 py-16">
-    <section class="max-w-2xl space-y-4">
-      <p class="text-sm font-medium text-muted-foreground">Identity platform</p>
-      <h1 class="text-4xl font-semibold tracking-tight sm:text-5xl">Welcome back</h1>
-      <p class="text-lg text-muted-foreground">
-        A focused foundation for secure registration, authentication, and profile management.
-      </p>
-    </section>
-
-    <section class="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-      <hlm-card>
-        <div hlmCardHeader>
-          <div hlmCardTitle>Project foundation</div>
-          <div hlmCardDescription>Ready for the first feature slice.</div>
-        </div>
-        <div hlmCardContent class="space-y-4">
-          <div class="flex items-center gap-3 rounded-lg border bg-muted/40 p-4">
-            <span class="size-2 rounded-full bg-emerald-500" aria-hidden="true"></span>
-            <div>
-              <p class="text-sm font-medium">API health check</p>
-              <p class="text-sm text-muted-foreground">Backend boundary is in place.</p>
-            </div>
-          </div>
-          <button hlmBtn type="button" class="w-full sm:w-auto">Continue</button>
-        </div>
-      </hlm-card>
-
-      <hlm-card>
-        <div hlmCardHeader>
-          <div hlmCardTitle>Delivery sequence</div>
-          <div hlmCardDescription>Feature slices tracked through SDD.</div>
-        </div>
-        <div hlmCardContent>
-          <ol class="space-y-3 text-sm">
-            <li class="flex gap-3"><span class="font-medium text-muted-foreground">01</span> Authentication</li>
-            <li class="flex gap-3"><span class="font-medium text-muted-foreground">02</span> Dashboard</li>
-            <li class="flex gap-3"><span class="font-medium text-muted-foreground">03</span> Profile management</li>
-          </ol>
-        </div>
-      </hlm-card>
-    </section>
+  <main class="mx-auto max-w-6xl px-6 py-10">
+    <router-outlet />
   </main>
 </div>
-
-<router-outlet />
