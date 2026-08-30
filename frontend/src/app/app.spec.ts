@@ -14,11 +14,11 @@ describe('App', () => {
     expect(app).toBeTruthy();
   });
 
-  it('should render the foundation shell and environment label', () => {
+  it('should render the routed shell and environment label', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Welcome back');
     expect(compiled.textContent).toContain('Environment: dev');
+    expect(compiled.textContent).not.toContain('Project foundation');
   });
 });
