@@ -71,6 +71,16 @@ managers such as pnpm. Alternatively, run `cd frontend`, then use `npm ci` and
 not call the API yet; the authentication feature slice will add the client API
 integration.
 
+### Troubleshooting inherited Yarn PnP errors
+
+If Angular reports `The Yarn Plug'n'Play manifest forbids importing` while this
+project is using npm, check for a `.pnp.cjs` file in a parent directory. A
+parent Yarn PnP project can be discovered by Angular's bundler even when this
+project has its own `node_modules` and `package-lock.json`. Run the project
+from a directory outside that PnP project, or configure the parent Yarn
+workspace to ignore this project. Do not delete a parent `.pnp.cjs` unless you
+know which workspace owns it.
+
 Do not commit `.env` or real signing keys. The values in `.env.example` are
 development placeholders. The UI environment label is informational only; it
 does not control authentication, token handling, or authorization.
