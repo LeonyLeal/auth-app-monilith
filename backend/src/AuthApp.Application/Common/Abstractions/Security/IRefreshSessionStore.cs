@@ -1,3 +1,5 @@
+using AuthApp.Application.Common.Errors;
+
 namespace AuthApp.Application.Common.Abstractions.Security;
 
 public sealed record RefreshSessionCreated(string RawToken, DateTime ExpiresAtUtc);

@@ -34,6 +34,7 @@ public sealed class RefreshUserHandlerTests
     }
 
     [Theory]
+    [InlineData("unknown")]
     [InlineData("expired")]
     [InlineData("revoked")]
     public async Task HandleAsync_rejects_an_invalid_session_without_creating_an_access_token(string invalidToken)
@@ -55,13 +56,47 @@ public sealed class RefreshUserHandlerTests
     public async Task HandleAsync_maps_atomically_revoked_family_reuse_to_invalid_session_without_creating_tokens()
     {
         var accessTokens = new FakeAccessTokenService(new AccessTokenResult("access-token", DateTime.UtcNow.AddMinutes(10)));
-        var sessions = new FakeRefreshSessionStore(rotation: null, reuseDetected: true);
+        var sessions = new FakeRefreshSessionStore(
+            rotation: null,
+            rotateException: new RefreshSessionReuseDetectedException());
         var handler = new RefreshUserHandler(new FakeUserRepository(null), accessTokens, sessions);
 
         var error = await Assert.ThrowsAsync<InvalidSessionException>(() =>
             handler.HandleAsync(new RefreshUserCommand("reused-token"), CancellationToken.None));
 
         Assert.Equal("invalid_session", error.Code);
+        Assert.Equal(0, accessTokens.CreateCallCount);
+        Assert.Equal(0, sessions.RevokeFamilyCallCount);
+    }
+
+    [Fact]
+    public async Task HandleAsync_propagates_cancellation_from_rotation_without_creating_tokens_or_revoking_the_family()
+    {
+        var cancellation = new OperationCanceledException();
+        var accessTokens = new FakeAccessTokenService(new AccessTokenResult("access-token", DateTime.UtcNow.AddMinutes(10)));
+        var sessions = new FakeRefreshSessionStore(rotation: null, rotateException: cancellation);
+        var handler = new RefreshUserHandler(new FakeUserRepository(null), accessTokens, sessions);
+
+        var error = await Assert.ThrowsAsync<OperationCanceledException>(() =>
+            handler.HandleAsync(new RefreshUserCommand("opaque-token"), CancellationToken.None));
+
+        Assert.Same(cancellation, error);
+        Assert.Equal(0, accessTokens.CreateCallCount);
+        Assert.Equal(0, sessions.RevokeFamilyCallCount);
+    }
+
+    [Fact]
+    public async Task HandleAsync_propagates_unrelated_rotation_failures_without_creating_tokens_or_revoking_the_family()
+    {
+        var failure = new InvalidOperationException("store failure");
+        var accessTokens = new FakeAccessTokenService(new AccessTokenResult("access-token", DateTime.UtcNow.AddMinutes(10)));
+        var sessions = new FakeRefreshSessionStore(rotation: null, rotateException: failure);
+        var handler = new RefreshUserHandler(new FakeUserRepository(null), accessTokens, sessions);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(new RefreshUserCommand("opaque-token"), CancellationToken.None));
+
+        Assert.Same(failure, error);
         Assert.Equal(0, accessTokens.CreateCallCount);
         Assert.Equal(0, sessions.RevokeFamilyCallCount);
     }
@@ -138,7 +173,7 @@ public sealed class RefreshUserHandlerTests
 
     private sealed class FakeRefreshSessionStore(
         RefreshSessionRotation? rotation,
-        bool reuseDetected = false) : IRefreshSessionStore
+        Exception? rotateException = null) : IRefreshSessionStore
     {
         public string? LastRotatedRawToken { get; private set; }
 
@@ -157,9 +192,9 @@ public sealed class RefreshUserHandlerTests
         {
             LastRotatedRawToken = rawToken;
 
-            if (reuseDetected)
+            if (rotateException is not null)
             {
-                throw new RefreshSessionReuseDetectedException();
+                throw rotateException;
             }
 
             return Task.FromResult(rotation);
