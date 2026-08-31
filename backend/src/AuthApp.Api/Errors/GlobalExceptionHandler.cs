@@ -46,6 +46,14 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
                     cancellationToken);
                 return true;
 
+            case AuthenticationException authenticationException:
+                await WriteUnauthorizedAsync(httpContext, authenticationException.Code, traceId, cancellationToken);
+                return true;
+
+            case InvalidSessionException invalidSessionException:
+                await WriteUnauthorizedAsync(httpContext, invalidSessionException.Code, traceId, cancellationToken);
+                return true;
+
             default:
                 httpContext.Response.StatusCode = StatusCodes.Status500InternalServerError;
                 await httpContext.Response.WriteAsJsonAsync(
@@ -58,5 +66,25 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
                     cancellationToken);
                 return true;
         }
+    }
+
+    private static Task WriteUnauthorizedAsync(
+        HttpContext httpContext,
+        string code,
+        string traceId,
+        CancellationToken cancellationToken)
+    {
+        httpContext.Response.StatusCode = StatusCodes.Status401Unauthorized;
+
+        return httpContext.Response.WriteAsJsonAsync(
+            new
+            {
+                type = "https://httpstatuses.com/401",
+                title = "Unauthorized",
+                status = StatusCodes.Status401Unauthorized,
+                code,
+                traceId
+            },
+            cancellationToken);
     }
 }
