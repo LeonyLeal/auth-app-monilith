@@ -33,7 +33,9 @@ public sealed class RefreshSessionPersistenceTests
             .AddInMemoryCollection(values)
             .Build();
         using var host = new HostBuilder()
-            .ConfigureServices(services => services.AddInfrastructure(configuration))
+            .ConfigureServices(services => services.AddInfrastructure(
+                configuration,
+                new TestHostEnvironment(Environments.Development)))
             .Build();
 
         await Assert.ThrowsAsync<OptionsValidationException>(() => host.StartAsync());

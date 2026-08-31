@@ -4,13 +4,14 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     environment:
-      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
       ASPNETCORE_URLS: http://+:8080
       ConnectionStrings__Default: ${ConnectionStrings__Default:-Data Source=/app/data/auth.db}
       JWT__ISSUER: ${JWT__ISSUER:-auth-app}
       JWT__AUDIENCE: ${JWT__AUDIENCE:-auth-app-client}
+      JWT__SIGNING_KEY: ${JWT__SIGNING_KEY:-development-only-placeholder-signing-key-minimum-32-bytes}
       JWT__EXPIRATION_MINUTES: ${JWT__EXPIRATION_MINUTES:-30}
-      JWT__SIGNING_KEY: ${JWT__SIGNING_KEY:-replace-with-a-local-development-secret}
+      JWT__REFRESH_EXPIRATION_DAYS: ${JWT__REFRESH_EXPIRATION_DAYS:-30}
     volumes:
       - sqlite-data:/app/data
     expose:

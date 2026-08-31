@@ -6,6 +6,9 @@ public sealed class JwtOptions
 {
     public const string SectionName = "Jwt";
 
+    public const string DevelopmentPlaceholderSigningKey =
+        "development-only-placeholder-signing-key-minimum-32-bytes";
+
     public string Issuer { get; init; } = string.Empty;
 
     public string Audience { get; init; } = string.Empty;
@@ -19,7 +22,10 @@ public sealed class JwtOptions
 
     public int RefreshExpirationDays { get; init; }
 
-    public static bool IsValid(JwtOptions options, out string? failure)
+    public static bool IsValid(
+        JwtOptions options,
+        bool isDevelopment,
+        out string? failure)
     {
         if (string.IsNullOrWhiteSpace(options.Issuer))
         {
@@ -39,6 +45,12 @@ public sealed class JwtOptions
             return false;
         }
 
+        if (!isDevelopment && IsPublicPlaceholderSigningKey(options.SigningKey))
+        {
+            failure = "Jwt:SigningKey must be an operator-provided secret outside Development.";
+            return false;
+        }
+
         if (options.ExpirationMinutes <= 0)
         {
             failure = "Jwt:ExpirationMinutes must be positive.";
@@ -54,4 +66,9 @@ public sealed class JwtOptions
         failure = null;
         return true;
     }
+
+    private static bool IsPublicPlaceholderSigningKey(string signingKey) =>
+        string.Equals(signingKey, DevelopmentPlaceholderSigningKey, StringComparison.Ordinal) ||
+        string.Equals(signingKey, "development-only-signing-key-at-least-32-bytes", StringComparison.Ordinal) ||
+        string.Equals(signingKey, "replace-this-development-placeholder-with-at-least-32-characters", StringComparison.Ordinal);
 }

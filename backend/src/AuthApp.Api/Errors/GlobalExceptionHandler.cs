@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using AuthApp.Api.Authentication;
 using AuthApp.Application.Common.Errors;
 using Microsoft.AspNetCore.Diagnostics;
 
@@ -17,6 +18,20 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
 
         switch (exception)
         {
+            case InvalidOriginException:
+                httpContext.Response.StatusCode = StatusCodes.Status403Forbidden;
+                await httpContext.Response.WriteAsJsonAsync(
+                    new
+                    {
+                        type = "https://httpstatuses.com/403",
+                        title = "Forbidden",
+                        status = StatusCodes.Status403Forbidden,
+                        code = "invalid_origin",
+                        traceId
+                    },
+                    cancellationToken);
+                return true;
+
             case ValidationException validationException:
                 httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
                 await httpContext.Response.WriteAsJsonAsync(

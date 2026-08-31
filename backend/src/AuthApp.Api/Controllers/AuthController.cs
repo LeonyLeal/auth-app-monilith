@@ -59,8 +59,10 @@ public sealed class AuthController : ControllerBase
     public async Task<ActionResult<AuthResponse>> RefreshAsync(
         [FromServices] RefreshUserHandler handler,
         [FromServices] RefreshCookieOptions refreshCookieOptions,
+        [FromServices] SameOriginValidator sameOriginValidator,
         CancellationToken cancellationToken)
     {
+        sameOriginValidator.EnsureSameOrigin(Request);
         var rawRefreshToken = Request.Cookies[RefreshCookieOptions.CookieName]
             ?? throw new InvalidSessionException();
         var result = await handler.HandleAsync(
@@ -77,8 +79,10 @@ public sealed class AuthController : ControllerBase
     public async Task<IActionResult> LogoutAsync(
         [FromServices] RevokeRefreshSessionHandler handler,
         [FromServices] RefreshCookieOptions refreshCookieOptions,
+        [FromServices] SameOriginValidator sameOriginValidator,
         CancellationToken cancellationToken)
     {
+        sameOriginValidator.EnsureSameOrigin(Request);
         await handler.HandleAsync(
             Request.Cookies[RefreshCookieOptions.CookieName],
             cancellationToken);

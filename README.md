@@ -39,6 +39,19 @@ To remove the local SQLite data volume as well:
 docker compose down -v
 ```
 
+### Local authentication configuration
+
+Compose defaults to the `Development` environment because the documented
+browser flow uses HTTP on `localhost`; in that local-only environment the
+refresh cookie is not marked `Secure`. Outside Development, refresh cookies
+require HTTPS and the application rejects the documented development signing
+key. Production operators must provide their own signing key through
+`JWT__SIGNING_KEY`.
+
+`JWT__REFRESH_EXPIRATION_DAYS` controls the refresh-session lifetime and
+defaults to 30 in `compose.yaml` and `.env.example`. Change it in a local
+`.env` file when a different local session duration is needed.
+
 ## Start manually without Docker
 
 For local development, install .NET 8 SDK, Node.js 20, and npm. Run the API

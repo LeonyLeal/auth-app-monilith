@@ -5,6 +5,7 @@ using AuthApp.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace AuthApp.Infrastructure;
 
@@ -12,7 +13,8 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(
         this IServiceCollection services,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        IHostEnvironment environment)
     {
         var connectionString = configuration.GetConnectionString("Default")
             ?? throw new InvalidOperationException("ConnectionStrings:Default is not configured.");
@@ -22,8 +24,8 @@ public static class DependencyInjection
         services.AddOptions<JwtOptions>()
             .Bind(configuration.GetSection(JwtOptions.SectionName))
             .Validate(
-                options => JwtOptions.IsValid(options, out _),
-                "JWT configuration must provide a non-empty issuer and audience, a signing key of at least 32 UTF-8 bytes, and positive expiration values.")
+                options => JwtOptions.IsValid(options, environment.IsDevelopment(), out _),
+                "JWT configuration must provide a non-empty issuer and audience, a valid environment-appropriate signing key, and positive expiration values.")
             .ValidateOnStart();
         services.AddScoped<IUserRepository, SqliteUserRepository>();
         services.AddScoped<IPasswordHasher, PlatformPasswordHasher>();
