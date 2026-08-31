@@ -26,10 +26,25 @@ public sealed class RefreshUserHandler
         CancellationToken cancellationToken)
     {
         var nowUtc = DateTime.UtcNow;
-        var rotation = await _refreshSessionStore.RotateAsync(
-            command.RawToken,
-            nowUtc,
-            cancellationToken) ?? throw new InvalidSessionException();
+        RefreshSessionRotation? rotation;
+
+        try
+        {
+            rotation = await _refreshSessionStore.RotateAsync(
+                command.RawToken,
+                nowUtc,
+                cancellationToken);
+        }
+        catch (RefreshSessionReuseDetectedException)
+        {
+            throw new InvalidSessionException();
+        }
+
+        if (rotation is null)
+        {
+            throw new InvalidSessionException();
+        }
+
         var user = await _userRepository.GetByIdAsync(rotation.UserId, cancellationToken)
             ?? throw new InvalidSessionException();
         var accessToken = _accessTokenService.Create(user, nowUtc);

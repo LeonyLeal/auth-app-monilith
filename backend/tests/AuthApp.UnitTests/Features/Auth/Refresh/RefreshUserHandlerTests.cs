@@ -36,7 +36,6 @@ public sealed class RefreshUserHandlerTests
     [Theory]
     [InlineData("expired")]
     [InlineData("revoked")]
-    [InlineData("reused")]
     public async Task HandleAsync_rejects_an_invalid_session_without_creating_an_access_token(string invalidToken)
     {
         var accessTokens = new FakeAccessTokenService(new AccessTokenResult("access-token", DateTime.UtcNow.AddMinutes(10)));
@@ -50,6 +49,21 @@ public sealed class RefreshUserHandlerTests
 
         Assert.Equal("invalid_session", error.Code);
         Assert.Equal(0, accessTokens.CreateCallCount);
+    }
+
+    [Fact]
+    public async Task HandleAsync_maps_atomically_revoked_family_reuse_to_invalid_session_without_creating_tokens()
+    {
+        var accessTokens = new FakeAccessTokenService(new AccessTokenResult("access-token", DateTime.UtcNow.AddMinutes(10)));
+        var sessions = new FakeRefreshSessionStore(rotation: null, reuseDetected: true);
+        var handler = new RefreshUserHandler(new FakeUserRepository(null), accessTokens, sessions);
+
+        var error = await Assert.ThrowsAsync<InvalidSessionException>(() =>
+            handler.HandleAsync(new RefreshUserCommand("reused-token"), CancellationToken.None));
+
+        Assert.Equal("invalid_session", error.Code);
+        Assert.Equal(0, accessTokens.CreateCallCount);
+        Assert.Equal(0, sessions.RevokeFamilyCallCount);
     }
 
     [Fact]
@@ -81,14 +95,17 @@ public sealed class RefreshUserHandlerTests
     }
 
     [Fact]
-    public async Task RevokeAsync_passes_a_supplied_raw_token_to_the_store_without_disclosing_its_existence()
+    public async Task RevokeAsync_delegates_repeated_supplied_tokens_without_disclosing_session_existence()
     {
         var sessions = new FakeRefreshSessionStore(rotation: null);
         var handler = new RevokeRefreshSessionHandler(sessions);
 
         await handler.HandleAsync("opaque-token", CancellationToken.None);
+        await handler.HandleAsync("opaque-token", CancellationToken.None);
 
         Assert.Equal("opaque-token", sessions.LastRevokedRawToken);
+        Assert.Equal(["opaque-token", "opaque-token"], sessions.RevokedRawTokens);
+        Assert.Equal(2, sessions.RevokeCallCount);
     }
 
     private static User CreateUser() =>
@@ -119,11 +136,19 @@ public sealed class RefreshUserHandlerTests
         }
     }
 
-    private sealed class FakeRefreshSessionStore(RefreshSessionRotation? rotation) : IRefreshSessionStore
+    private sealed class FakeRefreshSessionStore(
+        RefreshSessionRotation? rotation,
+        bool reuseDetected = false) : IRefreshSessionStore
     {
         public string? LastRotatedRawToken { get; private set; }
 
         public string? LastRevokedRawToken { get; private set; }
+
+        public List<string> RevokedRawTokens { get; } = [];
+
+        public int RevokeCallCount { get; private set; }
+
+        public int RevokeFamilyCallCount { get; private set; }
 
         public Task<RefreshSessionCreated> CreateAsync(Guid userId, DateTime nowUtc, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
@@ -131,15 +156,27 @@ public sealed class RefreshUserHandlerTests
         public Task<RefreshSessionRotation?> RotateAsync(string rawToken, DateTime nowUtc, CancellationToken cancellationToken)
         {
             LastRotatedRawToken = rawToken;
+
+            if (reuseDetected)
+            {
+                throw new RefreshSessionReuseDetectedException();
+            }
+
             return Task.FromResult(rotation);
         }
 
         public Task RevokeAsync(string rawToken, DateTime nowUtc, CancellationToken cancellationToken)
         {
             LastRevokedRawToken = rawToken;
+            RevokedRawTokens.Add(rawToken);
+            RevokeCallCount++;
             return Task.CompletedTask;
         }
 
-        public Task RevokeFamilyAsync(Guid familyId, DateTime nowUtc, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task RevokeFamilyAsync(Guid familyId, DateTime nowUtc, CancellationToken cancellationToken)
+        {
+            RevokeFamilyCallCount++;
+            return Task.CompletedTask;
+        }
     }
 }

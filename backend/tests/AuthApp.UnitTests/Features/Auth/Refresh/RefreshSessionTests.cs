@@ -58,11 +58,13 @@ public sealed class RefreshSessionTests
     }
 
     [Fact]
-    public void Revoke_records_a_timestamp_and_reason()
+    public void Revoke_preserves_the_original_timestamp_and_reason_when_called_twice()
     {
         var session = CreateSession();
+        var laterUtc = NowUtc.AddMinutes(1);
 
         session.Revoke(NowUtc, "family-reuse");
+        session.Revoke(laterUtc, "logout");
 
         Assert.Equal(NowUtc, session.RevokedAtUtc);
         Assert.Equal("family-reuse", session.RevocationReason);
