@@ -2,7 +2,11 @@ namespace AuthApp.Application.Common.Abstractions.Security;
 
 public sealed record RefreshSessionCreated(string RawToken, DateTime ExpiresAtUtc);
 
-public sealed record RefreshSessionRotation;
+public sealed record RefreshSessionRotation(
+    Guid UserId,
+    Guid FamilyId,
+    string NewRawToken,
+    DateTime ExpiresAtUtc);
 
 public interface IRefreshSessionStore
 {
