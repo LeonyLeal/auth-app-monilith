@@ -29,6 +29,30 @@ type RegistrationForm = {
   confirmPassword: FormControl<string>;
 };
 
+const trimmedRequired: ValidatorFn = (control: AbstractControl): ValidationErrors | null =>
+  control.value.trim().length === 0 ? { required: true } : null;
+
+const trimmedMinLength = (requiredLength: number): ValidatorFn =>
+  (control: AbstractControl): ValidationErrors | null => {
+    const actualLength = control.value.trim().length;
+    return actualLength > 0 && actualLength < requiredLength
+      ? { minlength: { requiredLength, actualLength } }
+      : null;
+  };
+
+const trimmedMaxLength = (requiredLength: number): ValidatorFn =>
+  (control: AbstractControl): ValidationErrors | null => {
+    const actualLength = control.value.trim().length;
+    return actualLength > requiredLength
+      ? { maxlength: { requiredLength, actualLength } }
+      : null;
+  };
+
+const trimmedEmail: ValidatorFn = (control: AbstractControl): ValidationErrors | null =>
+  control.value.trim().length === 0
+    ? null
+    : Validators.email({ value: control.value.trim() } as AbstractControl);
+
 const passwordMatchValidator: ValidatorFn = (
   control: AbstractControl,
 ): ValidationErrors | null => {
@@ -57,19 +81,19 @@ export class RegisterComponent {
     {
       name: new FormControl('', {
         nonNullable: true,
-        validators: [Validators.required, Validators.minLength(3), Validators.maxLength(100)],
+        validators: [trimmedRequired, trimmedMinLength(3), trimmedMaxLength(100)],
       }),
       email: new FormControl('', {
         nonNullable: true,
-        validators: [Validators.required, Validators.email, Validators.maxLength(254)],
+        validators: [trimmedRequired, trimmedEmail, trimmedMaxLength(254)],
       }),
       password: new FormControl('', {
         nonNullable: true,
-        validators: [Validators.required, Validators.minLength(6)],
+        validators: [trimmedRequired, Validators.minLength(6)],
       }),
       confirmPassword: new FormControl('', {
         nonNullable: true,
-        validators: [Validators.required],
+        validators: [trimmedRequired],
       }),
     },
     { validators: passwordMatchValidator },

@@ -78,7 +78,7 @@
             formControlName="confirmPassword"
             autocomplete="new-password"
             aria-describedby="confirm-password-error password-mismatch-error"
-            [attr.aria-invalid]="hasError('confirmPassword', 'required') || serverErrors('confirmPassword').length > 0"
+            [attr.aria-invalid]="hasError('confirmPassword', 'required') || (form.touched && form.hasError('passwordMismatch')) || serverErrors('confirmPassword').length > 0"
           />
           <p id="confirm-password-error" class="text-sm text-destructive" aria-live="polite">
             @if (hasError('confirmPassword', 'required')) { Password confirmation is required. }

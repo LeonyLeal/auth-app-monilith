@@ -70,6 +70,45 @@ describe('RegisterComponent', () => {
     httpTesting.expectNone('/api/auth/register');
   });
 
+  it('rejects whitespace-only name, email, and password values', () => {
+    const fixture = TestBed.createComponent(RegisterComponent);
+    const component = fixture.componentInstance;
+
+    component.form.setValue({
+      name: '   ',
+      email: '   ',
+      password: '      ',
+      confirmPassword: '      ',
+    });
+
+    component.submit();
+
+    expect(component.form.invalid).toBeTrue();
+    expect(component.form.controls.name.hasError('required')).toBeTrue();
+    expect(component.form.controls.email.hasError('required')).toBeTrue();
+    expect(component.form.controls.password.hasError('required')).toBeTrue();
+    httpTesting.expectNone('/api/auth/register');
+  });
+
+  it('validates name and email length after trimming outer whitespace', () => {
+    const fixture = TestBed.createComponent(RegisterComponent);
+    const component = fixture.componentInstance;
+
+    component.form.setValue({
+      name: ' ab ',
+      email: ` ${'a'.repeat(243)}@example.com `,
+      password: 'secret123',
+      confirmPassword: 'secret123',
+    });
+
+    component.submit();
+
+    expect(component.form.invalid).toBeTrue();
+    expect(component.form.controls.name.hasError('minlength')).toBeTrue();
+    expect(component.form.controls.email.hasError('maxlength')).toBeTrue();
+    httpTesting.expectNone('/api/auth/register');
+  });
+
   it('rejects a name longer than 100 characters without sending a request', () => {
     const fixture = TestBed.createComponent(RegisterComponent);
     const component = fixture.componentInstance;
