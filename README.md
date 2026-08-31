@@ -67,9 +67,8 @@ or CI-style installation. Use `npm install` only when you intentionally want
 to change dependencies and update the lockfile. `npm install --frozen-lockfile`
 is not the npm command for this project; that flag belongs to other package
 managers such as pnpm. Alternatively, run `cd frontend`, then use `npm ci` and
-`npm start -- --host localhost --port 4200`. The current foundation shell does
-not call the API yet; the authentication feature slice will add the client API
-integration.
+`npm start -- --host localhost --port 4200`. The registration slice is available
+at `/register` and calls the API through the client integration described below.
 
 ### npm lifecycle scripts
 
@@ -84,6 +83,31 @@ Do not commit `.env` or real signing keys. The values in `.env.example` are
 development placeholders. The UI environment label is informational only; it
 does not control authentication, token handling, or authorization.
 
+## Registration
+
+Open `/register` in the browser. The root route redirects to `/register`.
+The form submits the following request to `POST /api/auth/register`:
+
+```json
+{
+  "name": "Ada Lovelace",
+  "email": "ada@example.com",
+  "password": "secret123",
+  "confirmPassword": "secret123"
+}
+```
+
+A successful registration returns `201 Created` with the minimal response
+`{ "id": "...", "name": "Ada Lovelace", "email": "ada@example.com" }`.
+Names must contain at least three non-whitespace characters, the email must be
+valid, the password must contain at least six characters, and confirmation must
+match. Invalid input returns `400`; a case-insensitive duplicate email returns
+`409 Conflict` with code `email_already_registered`.
+
+Registration does not log the user in. First-party bare JWT login and session
+handling are planned for a later feature slice; social login is out of scope.
+Passwords and password hashes are never returned or stored in browser state.
+
 ## Repository layout
 
 ```text
@@ -96,14 +120,13 @@ compose.yaml   local evaluator startup
 ## Foundation status
 
 The current foundation includes the solution boundaries, health endpoint,
-Angular shell, Spartan theme, Nginx routing, and Docker Compose wiring. The
-next feature slices are:
+Angular shell, Spartan theme, Nginx routing, and Docker Compose wiring.
+Registration is complete. The next feature slices are:
 
-1. Registration and validation
-2. First-party bare JWT login and session handling
-3. Protected dashboard
-4. Profile management
-5. End-to-end and Docker smoke validation
+1. First-party bare JWT login and session handling
+2. Protected dashboard
+3. Profile management
+4. End-to-end and Docker smoke validation
 
 Authentication uses email/password credentials and a first-party JWT bearer
 token owned by this API. Social logins are not supported because they are not
