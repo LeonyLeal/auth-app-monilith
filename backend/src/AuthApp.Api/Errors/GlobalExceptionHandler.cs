@@ -22,9 +22,12 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
                 await httpContext.Response.WriteAsJsonAsync(
                     new
                     {
+                        type = "https://httpstatuses.com/400",
+                        title = "Validation failed",
+                        status = StatusCodes.Status400BadRequest,
                         code = validationException.Code,
-                        message = validationException.Message,
-                        errors = validationException.Errors
+                        errors = validationException.Errors,
+                        traceId
                     },
                     cancellationToken);
                 return true;
@@ -34,8 +37,11 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
                 await httpContext.Response.WriteAsJsonAsync(
                     new
                     {
+                        type = "https://httpstatuses.com/409",
+                        title = "Email is already registered",
+                        status = StatusCodes.Status409Conflict,
                         code = conflictException.Code,
-                        message = conflictException.Message
+                        traceId
                     },
                     cancellationToken);
                 return true;

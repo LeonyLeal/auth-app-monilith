@@ -16,10 +16,10 @@ public sealed class AuthController : ControllerBase
     {
         var result = await handler.HandleAsync(
             new RegisterUserCommand(
-                request.Name,
-                request.Email,
-                request.Password,
-                request.ConfirmPassword),
+                request.Name ?? string.Empty,
+                request.Email ?? string.Empty,
+                request.Password ?? string.Empty,
+                request.ConfirmPassword ?? string.Empty),
             cancellationToken);
 
         var response = new RegisterResponse(result.Id, result.Name, result.Email);

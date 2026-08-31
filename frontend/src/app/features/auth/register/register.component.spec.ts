@@ -202,4 +202,109 @@ describe('RegisterComponent', () => {
       { status: 201, statusText: 'Created' },
     );
   });
+
+  it('renders a safe success state with only the returned minimal user', () => {
+    const fixture = TestBed.createComponent(RegisterComponent);
+    const component = fixture.componentInstance;
+
+    component.form.setValue({
+      name: 'Ada Lovelace',
+      email: 'ada@example.com',
+      password: 'secret123',
+      confirmPassword: 'secret123',
+    });
+    component.submit();
+
+    const request = httpTesting.expectOne('/api/auth/register');
+    request.flush({ id: 'id', name: 'Ada Lovelace', email: 'ada@example.com' });
+    fixture.detectChanges();
+
+    expect(component.isSuccess).toBeTrue();
+    expect(component.registeredUser).toEqual({ id: 'id', name: 'Ada Lovelace', email: 'ada@example.com' });
+    expect(Object.keys(component.registeredUser as object).sort()).toEqual(['email', 'id', 'name']);
+    expect(fixture.nativeElement.textContent).toContain('Your account has been created.');
+    expect(fixture.nativeElement.querySelector('a[href="/login"]')?.textContent).toContain('Continue to login');
+  });
+
+  it('maps a 400 field-error response to the matching control', () => {
+    const fixture = TestBed.createComponent(RegisterComponent);
+    const component = fixture.componentInstance;
+
+    component.form.setValue({
+      name: 'Ada Lovelace',
+      email: 'ada@example.com',
+      password: 'secret123',
+      confirmPassword: 'secret123',
+    });
+    component.submit();
+
+    const request = httpTesting.expectOne('/api/auth/register');
+    request.flush(
+      {
+        type: 'https://httpstatuses.com/400',
+        title: 'Validation failed',
+        status: 400,
+        code: 'validation_error',
+        errors: { email: ['Email is already invalid.'] },
+        traceId: 'trace-400',
+      },
+      { status: 400, statusText: 'Bad Request' },
+    );
+
+    expect(component.form.controls.email.hasError('server')).toBeTrue();
+    expect(component.serverErrors('email')).toEqual(['Email is already invalid.']);
+    expect(component.form.controls.name.hasError('server')).toBeFalse();
+    expect(component.errorMessage).toBeNull();
+  });
+
+  it('renders the safe duplicate-email message for a 409 response', () => {
+    const fixture = TestBed.createComponent(RegisterComponent);
+    const component = fixture.componentInstance;
+
+    component.form.setValue({
+      name: 'Ada Lovelace',
+      email: 'ada@example.com',
+      password: 'secret123',
+      confirmPassword: 'secret123',
+    });
+    component.submit();
+
+    const request = httpTesting.expectOne('/api/auth/register');
+    request.flush(
+      {
+        type: 'https://httpstatuses.com/409',
+        title: 'Email is already registered',
+        status: 409,
+        code: 'email_already_registered',
+        traceId: 'trace-409',
+      },
+      { status: 409, statusText: 'Conflict' },
+    );
+
+    expect(component.errorMessage).toBe('Email is already registered.');
+    expect(component.errorMessage).not.toContain('trace-409');
+  });
+
+  it('prevents a second request while the first registration is pending', () => {
+    const fixture = TestBed.createComponent(RegisterComponent);
+    const component = fixture.componentInstance;
+
+    component.form.setValue({
+      name: 'Ada Lovelace',
+      email: 'ada@example.com',
+      password: 'secret123',
+      confirmPassword: 'secret123',
+    });
+    component.submit();
+
+    const request = httpTesting.expectOne('/api/auth/register');
+    component.submit();
+
+    expect(component.isSubmitting).toBeTrue();
+    httpTesting.expectNone('/api/auth/register');
+
+    request.flush({ id: 'id', name: 'Ada Lovelace', email: 'ada@example.com' });
+
+    expect(component.isSubmitting).toBeFalse();
+  });
 });

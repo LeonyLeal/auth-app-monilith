@@ -43,7 +43,11 @@ public sealed class RegisterUserHandler
             AddError(errors, "password", "Password must be at least 6 characters.");
         }
 
-        if (!string.Equals(command.Password, command.ConfirmPassword, StringComparison.Ordinal))
+        if (string.IsNullOrWhiteSpace(command.ConfirmPassword))
+        {
+            AddError(errors, "confirmPassword", "Password confirmation is required.");
+        }
+        else if (!string.Equals(command.Password, command.ConfirmPassword, StringComparison.Ordinal))
         {
             AddError(errors, "confirmPassword", "Password confirmation must match.");
         }

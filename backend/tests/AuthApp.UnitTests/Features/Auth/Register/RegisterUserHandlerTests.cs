@@ -109,6 +109,27 @@ public sealed class RegisterUserHandlerTests
     }
 
     [Fact]
+    public async Task HandleAsync_rejects_whitespace_only_confirmation_independently()
+    {
+        var handler = new RegisterUserHandler(new FakeUserRepository(), new FakePasswordHasher());
+
+        var error = await Assert.ThrowsAsync<ValidationException>(() =>
+            handler.HandleAsync(
+                new RegisterUserCommand(
+                    "Ada Lovelace",
+                    "ada@example.com",
+                    "      ",
+                    "      "),
+                CancellationToken.None));
+
+        Assert.Contains("password", error.Errors.Keys);
+        Assert.Contains("confirmPassword", error.Errors.Keys);
+        Assert.Contains(
+            "Password confirmation is required.",
+            error.Errors["confirmPassword"]);
+    }
+
+    [Fact]
     public async Task HandleAsync_rejects_case_insensitive_duplicate_email()
     {
         var repository = new FakeUserRepository
