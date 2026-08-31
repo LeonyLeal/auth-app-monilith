@@ -1,6 +1,6 @@
 # Login and Rotating Refresh-Session Specification
 
-**Status:** Draft for user review  
+**Status:** Approved for implementation planning
 **Date:** 2026-08-31  
 **Branch:** `feature/login-jwt`  
 **Parent:** `docs/superpowers/specs/2026-08-30-auth-app-design.md`
@@ -229,7 +229,7 @@ focused ports for user lookup, token creation, and refresh-session lifecycle:
 - `IUserRepository.GetByNormalizedEmailAsync`.
 - `IPasswordHasher.Verify(password, passwordHash)`.
 - `IAccessTokenService.Create(user)`.
-- `IRefreshSessionService.Create`, `Rotate`, `Revoke`, and `RevokeFamily`.
+- `IRefreshSessionStore.Create`, `Rotate`, `Revoke`, and `RevokeFamily`.
 
 Handlers remain independent of ASP.NET Core, EF Core, JWT packages, and cookie
 details. Login coordinates lookup, verification, token creation, and response
