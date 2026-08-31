@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { Subject, of, throwError } from 'rxjs';
 
 import { AuthSessionService } from '../../core/auth/auth-session.service';
@@ -7,20 +7,22 @@ import { DashboardComponent } from './dashboard.component';
 
 describe('DashboardComponent', () => {
   let session: jasmine.SpyObj<AuthSessionService>;
-  let router: jasmine.SpyObj<Router>;
+  let router: Router;
 
   beforeEach(() => {
     session = jasmine.createSpyObj<AuthSessionService>('AuthSessionService', ['logout']);
-    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
     session.logout.and.returnValue(of(void 0));
 
     TestBed.configureTestingModule({
       imports: [DashboardComponent],
       providers: [
+        provideRouter([]),
         { provide: AuthSessionService, useValue: session },
-        { provide: Router, useValue: router },
       ],
     });
+
+    router = TestBed.inject(Router);
+    spyOn(router, 'navigate');
   });
 
   it('renders a logout button', () => {
@@ -29,6 +31,13 @@ describe('DashboardComponent', () => {
 
     expect(fixture.nativeElement.querySelector('button')).not.toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Log out');
+  });
+
+  it('renders a link to the profile page', () => {
+    const fixture = TestBed.createComponent(DashboardComponent);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('a[href="/profile"]')).not.toBeNull();
   });
 
   it('logs out and navigates to login', () => {

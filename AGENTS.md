@@ -63,6 +63,14 @@ specification before or together with the implementation. Keep the update
 focused on the requested boundary; do not use a fix as a reason to add
 unrequested features.
 
+For a cross-layer feature that changes both applications, split the
+implementation plan by application. Create one backend plan named
+`docs/superpowers/plans/YYYY-MM-DD-<feature>-backend.md` and one frontend plan
+named `docs/superpowers/plans/YYYY-MM-DD-<feature>-frontend.md`. A shared
+specification and API contract must be written before both plans. Each plan
+must declare its files, interfaces, tests, dependencies, and execution order;
+do not combine backend and frontend implementation tasks in one plan.
+
 All repository-authored code, tests, specifications, and documentation should
 be written in English unless the user explicitly requests another language.
 

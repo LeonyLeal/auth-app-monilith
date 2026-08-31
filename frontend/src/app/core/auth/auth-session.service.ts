@@ -33,6 +33,10 @@ export class AuthSessionService {
     this.user = response.user;
   }
 
+  public updateUser(user: AuthUser): void {
+    this.user = user;
+  }
+
   public clearSession(): void {
     this.token = null;
     this.expiresAtUtc = null;

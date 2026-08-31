@@ -41,6 +41,9 @@ internal sealed class FakeUserRepository : IUserRepository
 
     public Task AddAsync(User user, CancellationToken cancellationToken) =>
         Task.CompletedTask;
+
+    public Task UpdateAsync(User user, CancellationToken cancellationToken) =>
+        Task.CompletedTask;
 }
 
 internal sealed class FakePasswordHasher : IPasswordHasher

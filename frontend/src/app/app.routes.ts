@@ -26,4 +26,12 @@ export const routes: Routes = [
         ({ DashboardComponent }) => DashboardComponent,
       ),
   },
+  {
+    path: 'profile',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/profile/profile.component').then(
+        ({ ProfileComponent }) => ProfileComponent,
+      ),
+  },
 ];

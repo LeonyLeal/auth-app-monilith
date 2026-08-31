@@ -1,5 +1,5 @@
 import { Component, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 
@@ -7,7 +7,7 @@ import { AuthSessionService } from '../../core/auth/auth-session.service';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [HlmButtonImports],
+  imports: [HlmButtonImports, RouterLink],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css',
 })

@@ -135,6 +135,23 @@ describe('authInterceptor', () => {
     expect(api.refresh).toHaveBeenCalledTimes(1);
     expect(httpTesting.match('/api/protected')).toHaveSize(0);
   });
+
+  it('rethrows a profile invalid_credentials 401 without refresh, retry, session clear, or navigation', () => {
+    let result: unknown;
+    api.refresh.and.returnValue(throwError(() => new Error('refresh must not run')));
+
+    http.get('/api/users/me').subscribe({ error: (error) => (result = error) });
+    const request = httpTesting.expectOne('/api/users/me');
+    const response = { code: 'invalid_credentials' };
+    request.flush(response, { status: 401, statusText: 'Unauthorized' });
+
+    expect(result).toEqual(jasmine.any(HttpErrorResponse));
+    expect((result as HttpErrorResponse).error).toEqual(response);
+    expect(api.refresh).not.toHaveBeenCalled();
+    expect(session.clearSession).not.toHaveBeenCalled();
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(httpTesting.match('/api/users/me')).toHaveSize(0);
+  });
 });
 
 function sessionResponse() {
