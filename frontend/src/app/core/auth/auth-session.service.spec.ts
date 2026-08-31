@@ -49,6 +49,28 @@ describe('AuthSessionService', () => {
     expect(storage.setItem).not.toHaveBeenCalled();
   });
 
+  it('updates the in-memory user while preserving the access token and authentication state', () => {
+    service.setSession({
+      accessToken: 'token-a',
+      expiresAtUtc: '2099-01-01T00:00:00.000Z',
+      user: { id: 'user-1', name: 'Ada', email: 'ada@example.com' },
+    });
+
+    service.updateUser({ id: 'user-1', name: 'Ada Lovelace', email: 'ada.lovelace@example.com' });
+
+    expect(service.currentUser).toEqual({
+      id: 'user-1',
+      name: 'Ada Lovelace',
+      email: 'ada.lovelace@example.com',
+    });
+    expect(service.accessToken).toBe('token-a');
+    expect(service.isAuthenticated).toBeTrue();
+    expect(storage.getItem).not.toHaveBeenCalled();
+    expect(storage.setItem).not.toHaveBeenCalled();
+    expect(storage.removeItem).not.toHaveBeenCalled();
+    expect(storage.clear).not.toHaveBeenCalled();
+  });
+
   it('clears memory when logout fails', () => {
     api.login.and.returnValue(successfulSession());
     api.logout.and.returnValue(throwError(() => new Error('network unavailable')));
