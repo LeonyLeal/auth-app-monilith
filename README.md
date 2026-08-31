@@ -1,8 +1,8 @@
 # Auth App
 
 Auth App is a full-stack email/password authentication challenge implemented
-with Spec-Driven Development. The product scope is intentionally focused on
-registration, login, a protected dashboard, and profile updates.
+with Spec-Driven Development. The current product scope is intentionally
+focused on registration, first-party login, and a protected dashboard.
 
 ## Stack
 
@@ -80,8 +80,9 @@ or CI-style installation. Use `npm install` only when you intentionally want
 to change dependencies and update the lockfile. `npm install --frozen-lockfile`
 is not the npm command for this project; that flag belongs to other package
 managers such as pnpm. Alternatively, run `cd frontend`, then use `npm ci` and
-`npm start -- --host localhost --port 4200`. The registration slice is available
-at `/register` and calls the API through the client integration described below.
+`npm start -- --host localhost --port 4200`. The root route redirects to
+`/login`; registration is available at `/register`, and successful login opens
+the protected `/dashboard` route.
 
 ### npm lifecycle scripts
 
@@ -96,9 +97,10 @@ Do not commit `.env` or real signing keys. The values in `.env.example` are
 development placeholders. The UI environment label is informational only; it
 does not control authentication, token handling, or authorization.
 
-## Registration
+## Registration and login
 
-Open `/register` in the browser. The root route redirects to `/register`.
+Open `/register` in the browser to create an account, or use `/login` to sign
+in with an existing account. The root route redirects to `/login`.
 The form submits the following request to `POST /api/auth/register`:
 
 ```json
@@ -117,9 +119,17 @@ valid, the password must contain at least six characters, and confirmation must
 match. Invalid input returns `400`; a case-insensitive duplicate email returns
 `409 Conflict` with code `email_already_registered`.
 
-Registration does not log the user in. First-party bare JWT login and session
-handling are planned for a later feature slice; social login is out of scope.
+Registration does not log the user in. Login uses a first-party JWT access
+token and an opaque rotating refresh token in an HttpOnly cookie. The access
+token and minimal user object are held in Angular memory only; neither token is
+stored in localStorage or sessionStorage. Social login is out of scope.
 Passwords and password hashes are never returned or stored in browser state.
+
+The API supports `POST /api/auth/login`, `POST /api/auth/refresh`,
+`POST /api/auth/logout`, and protected `GET /api/auth/me`. Refresh-token
+rotation and server-side revocation are persisted in SQLite. Public page loads
+do not refresh automatically; protected navigation and an expired API request
+recover the session lazily.
 
 ## Repository layout
 
@@ -133,13 +143,12 @@ compose.yaml   local evaluator startup
 ## Foundation status
 
 The current foundation includes the solution boundaries, health endpoint,
-Angular shell, Spartan theme, Nginx routing, and Docker Compose wiring.
-Registration is complete. The next feature slices are:
+Angular shell, Spartan theme, Nginx routing, Docker Compose wiring,
+registration, first-party login, rotating refresh sessions, and a protected
+dashboard. The next feature slices are:
 
-1. First-party bare JWT login and session handling
-2. Protected dashboard
-3. Profile management
-4. End-to-end and Docker smoke validation
+1. End-to-end and Docker smoke validation
+2. Profile management
 
 Future UI enhancement: add an accessible light/dark theme toggle with a
 persisted user preference.
@@ -150,7 +159,11 @@ part of the challenge scope.
 
 ## SDD artifacts
 
-The approved specification and design are in
-`docs/superpowers/specs/2026-08-30-auth-app-design.md`. Implementation is
-organized into focused commits on `main` for the initial round; later feature
-rounds will use feature branches after the first repository sync.
+The approved foundation, registration, and login designs are in:
+
+- `docs/superpowers/specs/2026-08-30-auth-app-design.md`
+- `docs/superpowers/specs/2026-08-30-registration-design.md`
+- `docs/superpowers/specs/2026-08-31-login-jwt-design.md`
+
+Implementation is organized into focused commits on the feature branch
+`feature/login-jwt`; it is kept separate from `main` until review and merge.
