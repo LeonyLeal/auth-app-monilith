@@ -203,6 +203,7 @@ git commit -m "feat: add Spartan profile form"
 
 **Files:**
 - Modify: `frontend/src/app/app.routes.ts`
+- Create: `frontend/src/app/app.routes.spec.ts`
 - Modify: `frontend/src/app/features/dashboard/dashboard.component.ts`
 - Modify: `frontend/src/app/features/dashboard/dashboard.component.html`
 - Modify: `frontend/src/app/features/dashboard/dashboard.component.spec.ts`
