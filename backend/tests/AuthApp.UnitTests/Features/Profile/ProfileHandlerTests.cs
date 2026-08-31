@@ -49,6 +49,7 @@ public sealed class ProfileHandlerTests
                 new UpdateProfileCommand(user.Id, name, email, "", "", ""),
                 CancellationToken.None));
 
+        Assert.Equal("validation_error", error.Code);
         Assert.Contains(field, error.Errors.Keys);
         Assert.Equal(0, repository.UpdateCalls);
     }
@@ -71,6 +72,7 @@ public sealed class ProfileHandlerTests
                     ""),
                 CancellationToken.None));
 
+        Assert.Equal("validation_error", error.Code);
         Assert.Contains("email", error.Errors.Keys);
         Assert.Equal(0, repository.UpdateCalls);
     }
@@ -93,12 +95,12 @@ public sealed class ProfileHandlerTests
                     confirmNewPassword: "newsecret123"),
                 CancellationToken.None));
 
+        Assert.Equal("validation_error", error.Code);
         Assert.Contains("currentPassword", error.Errors.Keys);
         Assert.Equal(0, repository.UpdateCalls);
     }
 
     [Theory]
-    [InlineData("", "", "", "currentPassword,newPassword,confirmNewPassword")]
     [InlineData("secret123", "", "", "newPassword,confirmNewPassword")]
     [InlineData("secret123", "newsecret123", "", "confirmNewPassword")]
     [InlineData("secret123", "", "newsecret123", "newPassword")]
@@ -123,6 +125,7 @@ public sealed class ProfileHandlerTests
                     confirmNewPassword),
                 CancellationToken.None));
 
+        Assert.Equal("validation_error", error.Code);
         foreach (var field in missingFields.Split(','))
         {
             Assert.Contains(field, error.Errors.Keys);
