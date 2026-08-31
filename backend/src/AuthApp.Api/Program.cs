@@ -5,6 +5,7 @@ using AuthApp.Application.Features.Auth.Login;
 using AuthApp.Application.Features.Auth.Logout;
 using AuthApp.Application.Features.Auth.Refresh;
 using AuthApp.Application.Features.Auth.Register;
+using AuthApp.Application.Features.Profile;
 using AuthApp.Infrastructure;
 using AuthApp.Infrastructure.Persistence;
 using AuthApp.Infrastructure.Security;
@@ -25,6 +26,8 @@ builder.Services.AddScoped<RegisterUserHandler>();
 builder.Services.AddScoped<LoginUserHandler>();
 builder.Services.AddScoped<RefreshUserHandler>();
 builder.Services.AddScoped<RevokeRefreshSessionHandler>();
+builder.Services.AddScoped<GetProfileHandler>();
+builder.Services.AddScoped<UpdateProfileHandler>();
 builder.Services.AddSingleton<RefreshCookieOptions>();
 builder.Services.AddSingleton<SameOriginValidator>();
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
