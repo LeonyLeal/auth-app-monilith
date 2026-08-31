@@ -142,10 +142,11 @@ public sealed class ProfileHandlerTests
         var hasher = new FakePasswordHasher();
         var handler = new UpdateProfileHandler(repository, hasher);
 
-        await handler.HandleAsync(
+        var result = await handler.HandleAsync(
             new UpdateProfileCommand(user.Id, "Ada Byron", "ada.byron@example.com", "", "", ""),
             CancellationToken.None);
 
+        Assert.Equal(new ProfileResult(user.Id, "Ada Byron", "ada.byron@example.com"), result);
         Assert.Equal(0, hasher.VerifyCalls);
         Assert.Equal(0, hasher.HashCalls);
     }

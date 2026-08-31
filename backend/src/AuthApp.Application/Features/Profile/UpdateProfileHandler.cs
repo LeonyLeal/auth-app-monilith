@@ -20,7 +20,7 @@ public sealed class UpdateProfileHandler
         _passwordHasher = passwordHasher;
     }
 
-    public async Task HandleAsync(UpdateProfileCommand command, CancellationToken cancellationToken)
+    public async Task<ProfileResult> HandleAsync(UpdateProfileCommand command, CancellationToken cancellationToken)
     {
         var name = command.Name.Trim();
         var email = command.Email.Trim();
@@ -110,6 +110,8 @@ public sealed class UpdateProfileHandler
         user.UpdateProfile(name, email, normalizedEmail, passwordHash, DateTime.UtcNow);
 
         await _userRepository.UpdateAsync(user, cancellationToken);
+
+        return new ProfileResult(user.Id, user.Name, user.Email);
     }
 
     private static void AddError(
