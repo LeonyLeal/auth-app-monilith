@@ -11,10 +11,15 @@ describe('AuthSessionService', () => {
   let storage: ReturnType<typeof rejectWebStorageAccess>;
 
   beforeEach(() => {
+    storage = rejectWebStorageAccess();
     api = jasmine.createSpyObj<AuthApiService>('AuthApiService', ['login', 'refresh', 'logout']);
     TestBed.configureTestingModule({ providers: [{ provide: AuthApiService, useValue: api }] });
     service = TestBed.inject(AuthSessionService);
-    storage = rejectWebStorageAccess();
+  });
+
+  afterEach(() => {
+    storage.restore();
+    TestBed.resetTestingModule();
   });
 
   it('keeps the successful login session only in memory', () => {
@@ -57,6 +62,26 @@ describe('AuthSessionService', () => {
     expect(storage.removeItem).not.toHaveBeenCalled();
     expect(storage.clear).not.toHaveBeenCalled();
   });
+
+  it('treats an unexpired session as usable at a deterministic current time', () => {
+    jasmine.clock().install();
+    jasmine.clock().mockDate(new Date('2030-01-01T00:00:00.000Z'));
+    service.setSession({ ...sessionResponse(), expiresAtUtc: '2030-01-01T00:05:00.000Z' });
+
+    expect(service.hasUsableAccessToken()).toBeTrue();
+
+    jasmine.clock().uninstall();
+  });
+
+  it('treats an expired session as unusable at a deterministic current time', () => {
+    jasmine.clock().install();
+    jasmine.clock().mockDate(new Date('2030-01-01T00:00:00.000Z'));
+    service.setSession({ ...sessionResponse(), expiresAtUtc: '2029-12-31T23:59:59.000Z' });
+
+    expect(service.hasUsableAccessToken()).toBeFalse();
+
+    jasmine.clock().uninstall();
+  });
 });
 
 function sessionResponse(): AuthResponse {
@@ -72,6 +97,24 @@ function successfulSession(response: AuthResponse = sessionResponse()) {
 }
 
 function rejectWebStorageAccess() {
+  const descriptors = {
+    localStorage: Object.getOwnPropertyDescriptor(window, 'localStorage'),
+    sessionStorage: Object.getOwnPropertyDescriptor(window, 'sessionStorage'),
+  };
+
+  Object.defineProperty(window, 'localStorage', {
+    configurable: true,
+    get: () => {
+      throw new Error('localStorage must not be accessed');
+    },
+  });
+  Object.defineProperty(window, 'sessionStorage', {
+    configurable: true,
+    get: () => {
+      throw new Error('sessionStorage must not be accessed');
+    },
+  });
+
   return {
     getItem: spyOn(Storage.prototype, 'getItem').and.callFake(() => {
       throw new Error('Web Storage must not be read');
@@ -85,5 +128,14 @@ function rejectWebStorageAccess() {
     clear: spyOn(Storage.prototype, 'clear').and.callFake(() => {
       throw new Error('Web Storage must not be written');
     }),
+    restore: () => {
+      for (const [property, descriptor] of Object.entries(descriptors)) {
+        if (descriptor) {
+          Object.defineProperty(window, property, descriptor);
+        } else {
+          delete (window as unknown as Record<string, unknown>)[property];
+        }
+      }
+    },
   };
 }

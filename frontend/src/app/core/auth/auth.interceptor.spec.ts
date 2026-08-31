@@ -41,6 +41,17 @@ describe('authInterceptor', () => {
     );
   });
 
+  it('does not add a Bearer token or refresh before a tokenless protected request gets a 401', () => {
+    session.accessToken = null;
+
+    http.get('/api/protected').subscribe();
+
+    const request = httpTesting.expectOne('/api/protected');
+    expect(request.request.headers.has('Authorization')).toBeFalse();
+    expect(api.refresh).not.toHaveBeenCalled();
+    request.flush({ ok: true });
+  });
+
   it('does not attach a Bearer token to authentication endpoints', () => {
     ['/api/auth/login', '/api/auth/register', '/api/auth/refresh', '/api/auth/logout'].forEach((url) => {
       http.post(url, null).subscribe();
@@ -79,6 +90,29 @@ describe('authInterceptor', () => {
 
     expect(session.clearSession).toHaveBeenCalledTimes(1);
     expect(result).toEqual(jasmine.any(Error));
+  });
+
+  it('errors when the retried protected request returns 401 without a third request or refresh', () => {
+    const refresh = new Subject<ReturnType<typeof sessionResponse>>();
+    let result: unknown;
+    api.refresh.and.returnValue(refresh.asObservable());
+
+    http.get('/api/protected').subscribe({ error: (error) => (result = error) });
+    httpTesting.expectOne('/api/protected').flush(null, {
+      status: 401,
+      statusText: 'Unauthorized',
+    });
+
+    expect(api.refresh).toHaveBeenCalledTimes(1);
+    refresh.next(sessionResponse());
+    refresh.complete();
+
+    const retry = httpTesting.expectOne('/api/protected');
+    retry.flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    expect(result).toEqual(jasmine.any(HttpErrorResponse));
+    expect(api.refresh).toHaveBeenCalledTimes(1);
+    expect(httpTesting.match('/api/protected')).toHaveSize(0);
   });
 });
 

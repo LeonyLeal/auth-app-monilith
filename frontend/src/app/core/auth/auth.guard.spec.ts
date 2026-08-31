@@ -1,15 +1,16 @@
 import { TestBed } from '@angular/core/testing';
-import { Router, UrlTree } from '@angular/router';
+import { provideRouter, Router, UrlTree } from '@angular/router';
 import { Observable, firstValueFrom, isObservable, of, throwError } from 'rxjs';
 
 import { AuthApiService } from './auth-api.service';
 import { authGuard } from './auth.guard';
 import { AuthSessionService } from './auth-session.service';
+import { routes } from '../../app.routes';
 
 describe('authGuard', () => {
   let api: jasmine.SpyObj<AuthApiService>;
   let session: jasmine.SpyObj<AuthSessionService>;
-  let router: jasmine.SpyObj<Router>;
+  let router: Router;
 
   beforeEach(() => {
     api = jasmine.createSpyObj<AuthApiService>('AuthApiService', ['refresh']);
@@ -18,18 +19,21 @@ describe('authGuard', () => {
       'setSession',
       'clearSession',
     ]);
-    router = jasmine.createSpyObj<Router>('Router', ['createUrlTree']);
     TestBed.configureTestingModule({
       providers: [
+        provideRouter(routes),
         { provide: AuthApiService, useValue: api },
         { provide: AuthSessionService, useValue: session },
-        { provide: Router, useValue: router },
       ],
     });
+    router = TestBed.inject(Router);
   });
 
-  it('does not refresh while public routes initialize', () => {
+  it('does not refresh while the actual public register route initializes', async () => {
+    await router.navigateByUrl('/register');
+
     expect(api.refresh).not.toHaveBeenCalled();
+    expect(router.url).toBe('/register');
   });
 
   it('allows a protected navigation from a usable memory token without refresh', async () => {
@@ -55,17 +59,15 @@ describe('authGuard', () => {
   });
 
   it('redirects to login and clears memory when lazy refresh fails', async () => {
-    const loginTree = {} as ReturnType<Router['createUrlTree']>;
     session.hasUsableAccessToken.and.returnValue(false);
     api.refresh.and.returnValue(throwError(() => new Error('invalid session')));
-    router.createUrlTree.and.returnValue(loginTree);
+    const expectedTree = router.createUrlTree(['/login']);
     let result: unknown;
 
     result = await resolveGuard();
 
     expect(session.clearSession).toHaveBeenCalledTimes(1);
-    expect(router.createUrlTree).toHaveBeenCalledWith(['/login']);
-    expect(result).toBe(loginTree);
+    expect(result).toEqual(expectedTree);
   });
 });
 

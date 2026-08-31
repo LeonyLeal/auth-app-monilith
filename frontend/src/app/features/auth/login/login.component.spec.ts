@@ -1,6 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { Subject, of, throwError } from 'rxjs';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
+import { HlmCardImports } from '@spartan-ng/helm/card';
+import { HlmInputImports } from '@spartan-ng/helm/input';
+import { HlmLabelImports } from '@spartan-ng/helm/label';
 
 import { LoginComponent } from './login.component';
 import { AuthSessionService } from '../../../core/auth/auth-session.service';
@@ -78,6 +82,17 @@ describe('LoginComponent', () => {
     expect(inputs.length).toBe(2);
     inputs.forEach((input: HTMLInputElement) => expect(input.hasAttribute('hlmInput')).toBeTrue());
     expect(fixture.nativeElement.querySelector('button[hlmBtn]')).not.toBeNull();
+  });
+
+  it('declares Spartan input, button, label, and card imports in standalone metadata', () => {
+    const componentDefinition = (
+      LoginComponent as typeof LoginComponent & { ɵcmp: { imports?: unknown[] } }
+    ).ɵcmp;
+
+    expect(componentDefinition.imports).toContain(HlmInputImports);
+    expect(componentDefinition.imports).toContain(HlmButtonImports);
+    expect(componentDefinition.imports).toContain(HlmLabelImports);
+    expect(componentDefinition.imports).toContain(HlmCardImports);
   });
 });
 
