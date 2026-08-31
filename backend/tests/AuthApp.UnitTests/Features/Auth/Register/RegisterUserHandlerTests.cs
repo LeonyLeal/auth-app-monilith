@@ -158,6 +158,16 @@ public sealed class RegisterUserHandlerTests
 
         public string? ExistingNormalizedEmail { get; init; }
 
+        public Task<User?> GetByNormalizedEmailAsync(
+            string normalizedEmail,
+            CancellationToken cancellationToken) =>
+            Task.FromResult<User?>(null);
+
+        public Task<User?> GetByIdAsync(
+            Guid id,
+            CancellationToken cancellationToken) =>
+            Task.FromResult<User?>(null);
+
         public Task<bool> ExistsByNormalizedEmailAsync(
             string normalizedEmail,
             CancellationToken cancellationToken) =>
@@ -183,5 +193,7 @@ public sealed class RegisterUserHandlerTests
             LastPassword = password;
             return $"hash:{password}";
         }
+
+        public bool Verify(string password, string passwordHash) => false;
     }
 }

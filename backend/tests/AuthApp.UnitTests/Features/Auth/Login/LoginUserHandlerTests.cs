@@ -22,9 +22,10 @@ public sealed class LoginUserHandlerTests
             new AccessTokenResult("access-token", accessExpiresAtUtc));
         var sessions = new FakeRefreshSessionStore(
             new RefreshSessionCreated("refresh-token", refreshExpiresAtUtc));
+        var passwordHasher = new FakePasswordHasher(true);
         var handler = new LoginUserHandler(
             repository,
-            new FakePasswordHasher(true),
+            passwordHasher,
             accessTokens,
             sessions);
 
@@ -40,6 +41,9 @@ public sealed class LoginUserHandlerTests
         Assert.Equal("refresh-token", result.RefreshToken);
         Assert.Equal(refreshExpiresAtUtc, result.RefreshTokenExpiresAtUtc);
         Assert.Equal("ADA@EXAMPLE.COM", repository.LastNormalizedEmail);
+        Assert.Equal("secret123", passwordHasher.LastPassword);
+        Assert.Equal(user.PasswordHash, passwordHasher.LastPasswordHash);
+        Assert.Equal(1, passwordHasher.VerifyCallCount);
         Assert.Equal(1, accessTokens.CreateCallCount);
         Assert.Equal(1, sessions.CreateCallCount);
     }
@@ -52,9 +56,10 @@ public sealed class LoginUserHandlerTests
         var sessions = new FakeRefreshSessionStore(
             new RefreshSessionCreated("refresh-token", DateTime.UtcNow.AddDays(30)));
         var repository = new FakeUserRepository();
+        var passwordHasher = new FakePasswordHasher(true);
         var handler = new LoginUserHandler(
             repository,
-            new FakePasswordHasher(true),
+            passwordHasher,
             accessTokens,
             sessions);
 
@@ -65,6 +70,7 @@ public sealed class LoginUserHandlerTests
 
         Assert.Equal("invalid_credentials", error.Code);
         Assert.Equal("UNKNOWN@EXAMPLE.COM", repository.LastNormalizedEmail);
+        Assert.Equal(0, passwordHasher.VerifyCallCount);
         Assert.Equal(0, accessTokens.CreateCallCount);
         Assert.Equal(0, sessions.CreateCallCount);
     }
@@ -82,9 +88,10 @@ public sealed class LoginUserHandlerTests
         var sessions = new FakeRefreshSessionStore(
             new RefreshSessionCreated("refresh-token", DateTime.UtcNow.AddDays(30)));
         var repository = new FakeUserRepository(user);
+        var passwordHasher = new FakePasswordHasher(false);
         var handler = new LoginUserHandler(
             repository,
-            new FakePasswordHasher(false),
+            passwordHasher,
             accessTokens,
             sessions);
 
@@ -95,6 +102,9 @@ public sealed class LoginUserHandlerTests
 
         Assert.Equal("invalid_credentials", error.Code);
         Assert.Equal("ADA@EXAMPLE.COM", repository.LastNormalizedEmail);
+        Assert.Equal("wrong-password", passwordHasher.LastPassword);
+        Assert.Equal(user.PasswordHash, passwordHasher.LastPasswordHash);
+        Assert.Equal(1, passwordHasher.VerifyCallCount);
         Assert.Equal(0, accessTokens.CreateCallCount);
         Assert.Equal(0, sessions.CreateCallCount);
     }

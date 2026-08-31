@@ -6,13 +6,11 @@ public interface IUserRepository
 {
     Task<User?> GetByNormalizedEmailAsync(
         string normalizedEmail,
-        CancellationToken cancellationToken) =>
-        throw new NotSupportedException();
+        CancellationToken cancellationToken);
 
     Task<User?> GetByIdAsync(
         Guid id,
-        CancellationToken cancellationToken) =>
-        throw new NotSupportedException();
+        CancellationToken cancellationToken);
 
     Task<bool> ExistsByNormalizedEmailAsync(
         string normalizedEmail,

@@ -9,4 +9,10 @@ public sealed class PlatformPasswordHasher : IPasswordHasher
 
     public string Hash(string password) =>
         _passwordHasher.HashPassword(new object(), password);
+
+    public bool Verify(string password, string passwordHash) =>
+        _passwordHasher.VerifyHashedPassword(
+            new object(),
+            passwordHash,
+            password) is PasswordVerificationResult.Success or PasswordVerificationResult.SuccessRehashNeeded;
 }

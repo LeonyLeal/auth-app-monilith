@@ -15,6 +15,22 @@ public sealed class SqliteUserRepository : IUserRepository
         _dbContext = dbContext;
     }
 
+    public Task<User?> GetByNormalizedEmailAsync(
+        string normalizedEmail,
+        CancellationToken cancellationToken) =>
+        _dbContext.Users
+            .AsNoTracking()
+            .SingleOrDefaultAsync(
+                user => user.NormalizedEmail == normalizedEmail,
+                cancellationToken);
+
+    public Task<User?> GetByIdAsync(
+        Guid id,
+        CancellationToken cancellationToken) =>
+        _dbContext.Users
+            .AsNoTracking()
+            .SingleOrDefaultAsync(user => user.Id == id, cancellationToken);
+
     public Task<bool> ExistsByNormalizedEmailAsync(
         string normalizedEmail,
         CancellationToken cancellationToken) =>

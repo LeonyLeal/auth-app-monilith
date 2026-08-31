@@ -54,11 +54,17 @@ internal sealed class FakePasswordHasher : IPasswordHasher
 
     public string? LastPassword { get; private set; }
 
+    public string? LastPasswordHash { get; private set; }
+
+    public int VerifyCallCount { get; private set; }
+
     public string Hash(string password) => $"hash:{password}";
 
     public bool Verify(string password, string passwordHash)
     {
         LastPassword = password;
+        LastPasswordHash = passwordHash;
+        VerifyCallCount++;
         return _verificationResult;
     }
 }
