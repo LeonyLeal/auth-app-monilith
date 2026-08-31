@@ -63,4 +63,38 @@ public sealed class User
             UpdatedAtUtc = now
         };
     }
+
+    public void UpdateProfile(
+        string name,
+        string email,
+        string normalizedEmail,
+        string? passwordHash,
+        DateTime updatedAtUtc)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new ArgumentException("Name is required.", nameof(name));
+        }
+
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            throw new ArgumentException("Email is required.", nameof(email));
+        }
+
+        if (string.IsNullOrWhiteSpace(normalizedEmail))
+        {
+            throw new ArgumentException("Normalized email is required.", nameof(normalizedEmail));
+        }
+
+        Name = name;
+        Email = email;
+        NormalizedEmail = normalizedEmail;
+
+        if (passwordHash is not null)
+        {
+            PasswordHash = passwordHash;
+        }
+
+        UpdatedAtUtc = updatedAtUtc;
+    }
 }

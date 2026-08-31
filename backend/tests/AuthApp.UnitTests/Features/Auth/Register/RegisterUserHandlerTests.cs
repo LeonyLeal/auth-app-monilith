@@ -182,6 +182,8 @@ public sealed class RegisterUserHandlerTests
             Users.Add(user);
             return Task.CompletedTask;
         }
+
+        public Task UpdateAsync(User user, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     private sealed class FakePasswordHasher : IPasswordHasher

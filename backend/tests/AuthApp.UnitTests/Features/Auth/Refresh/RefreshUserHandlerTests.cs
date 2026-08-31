@@ -158,6 +158,8 @@ public sealed class RefreshUserHandlerTests
             Task.FromResult(false);
 
         public Task AddAsync(User user, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task UpdateAsync(User user, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     private sealed class FakeAccessTokenService(AccessTokenResult result) : IAccessTokenService
