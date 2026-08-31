@@ -17,7 +17,7 @@ services:
     expose:
       - "8080"
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/health"]
+      test: ["CMD", "bash", "-c", "cat < /dev/null > /dev/tcp/localhost/8080"]
       interval: 10s
       timeout: 3s
       retries: 5
