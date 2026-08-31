@@ -100,6 +100,29 @@ public sealed class ProfileHandlerTests
         Assert.Equal(0, repository.UpdateCalls);
     }
 
+    [Fact]
+    public async Task UpdateProfile_rejects_whitespace_only_new_password_without_updating()
+    {
+        var user = User.Create("Ada Lovelace", "ada@example.com", "ADA@EXAMPLE.COM", "hash");
+        var repository = new FakeUserRepository(user);
+        var handler = new UpdateProfileHandler(repository, new FakePasswordHasher());
+
+        var error = await Assert.ThrowsAsync<ValidationException>(() =>
+            handler.HandleAsync(
+                new UpdateProfileCommand(
+                    user.Id,
+                    "Ada Lovelace",
+                    "ada@example.com",
+                    currentPassword: "secret123",
+                    newPassword: "      ",
+                    confirmNewPassword: "      "),
+                CancellationToken.None));
+
+        Assert.Equal("validation_error", error.Code);
+        Assert.Contains("newPassword", error.Errors.Keys);
+        Assert.Equal(0, repository.UpdateCalls);
+    }
+
     [Theory]
     [InlineData("secret123", "", "", "newPassword,confirmNewPassword")]
     [InlineData("secret123", "newsecret123", "", "confirmNewPassword")]

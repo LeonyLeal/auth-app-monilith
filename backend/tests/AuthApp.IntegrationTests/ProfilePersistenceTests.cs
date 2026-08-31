@@ -85,21 +85,33 @@ public sealed class ProfilePersistenceTests
             await repository.AddAsync(secondUser, CancellationToken.None);
         }
 
-        await using var updateContext = new AuthDbContext(options);
-        var updateRepository = new SqliteUserRepository(updateContext);
-        var detachedUser = await updateRepository.GetByIdAsync(firstUser.Id, CancellationToken.None);
+        await using (var updateContext = new AuthDbContext(options))
+        {
+            var updateRepository = new SqliteUserRepository(updateContext);
+            var detachedUser = await updateRepository.GetByIdAsync(firstUser.Id, CancellationToken.None);
 
-        Assert.NotNull(detachedUser);
-        detachedUser.UpdateProfile(
-            "Ada Lovelace",
-            "grace@example.com",
-            secondUser.NormalizedEmail,
-            null,
-            DateTime.UtcNow);
+            Assert.NotNull(detachedUser);
+            detachedUser.UpdateProfile(
+                "Ada Byron Lovelace",
+                "grace@example.com",
+                secondUser.NormalizedEmail,
+                "updated-hash",
+                DateTime.UtcNow);
 
-        var error = await Assert.ThrowsAsync<ConflictException>(() =>
-            updateRepository.UpdateAsync(detachedUser, CancellationToken.None));
+            var error = await Assert.ThrowsAsync<ConflictException>(() =>
+                updateRepository.UpdateAsync(detachedUser, CancellationToken.None));
 
-        Assert.Equal("email_already_registered", error.Code);
+            Assert.Equal("email_already_registered", error.Code);
+        }
+
+        await using var freshContext = new AuthDbContext(options);
+        var freshRepository = new SqliteUserRepository(freshContext);
+        var unchangedUser = await freshRepository.GetByIdAsync(firstUser.Id, CancellationToken.None);
+
+        Assert.NotNull(unchangedUser);
+        Assert.Equal("Ada Lovelace", unchangedUser.Name);
+        Assert.Equal("ada@example.com", unchangedUser.Email);
+        Assert.Equal("ADA@EXAMPLE.COM", unchangedUser.NormalizedEmail);
+        Assert.Equal("hash-1", unchangedUser.PasswordHash);
     }
 }

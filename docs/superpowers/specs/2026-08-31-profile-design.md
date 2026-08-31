@@ -111,11 +111,16 @@ endpoint used by the already implemented auth flow.
   existing Tailwind design language.
 - The page has accessible labels, browser autocomplete attributes, client-side
   validation, loading states, a success message, and safe API error display.
+- Client-side name and email validation trims values before applying required,
+  length, and email rules. A non-empty password value that is whitespace-only
+  is invalid even though the password group remains optional when all three
+  fields are empty.
 - Password inputs are never initialized with values from the profile response.
 - After success, the form reflects the returned name and email and clears all
   password controls.
-- The page provides navigation back to the dashboard. The existing dashboard
-  logout behavior remains unchanged.
+- The page provides client-side router navigation back to the dashboard so an
+  in-memory access token is not discarded by a document reload. The existing
+  dashboard logout behavior remains unchanged.
 
 ## 5. HTTP contract
 
@@ -282,6 +287,12 @@ export interface UpdateProfileRequest {
 Add `updateUser(user: AuthUser): void` to `AuthSessionService`. It replaces
 only the in-memory user and leaves the access token and expiration untouched.
 
+The existing auth interceptor may refresh and retry a protected request after a
+standard bearer `401`, but it must not refresh, retry, or clear the session when
+the API returns the structured `401` code `invalid_credentials` for a profile
+password check. That response is a form-level credential error while the
+access-token session remains usable.
+
 ### Profile component
 
 Create a standalone `ProfileComponent` under
@@ -315,6 +326,7 @@ the existing logout sequence or introduce Web Storage.
   password, and persists the updated user.
 - An invalid current password produces `invalid_credentials` and does not
   persist.
+- Whitespace-only new passwords are rejected and do not persist.
 - Duplicate email for another user produces `email_already_registered` and
   does not persist.
 
@@ -339,8 +351,12 @@ the existing logout sequence or introduce Web Storage.
 - The component loads and displays profile data without populating password
   controls.
 - Client validation blocks invalid submissions.
+- Client validation rejects whitespace-only names and new passwords.
 - A successful update sends the expected request, updates in-memory user data,
   clears password controls, and shows success feedback.
+- A profile `invalid_credentials` response does not trigger token refresh or
+  clear the in-memory session.
+- Dashboard navigation uses the Angular router without a document reload.
 - Validation and generic API errors are rendered safely.
 - Duplicate submissions are prevented while the request is pending.
 

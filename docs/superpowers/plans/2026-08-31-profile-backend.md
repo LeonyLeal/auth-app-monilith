@@ -264,3 +264,10 @@ git commit -m "docs: verify profile backend contract"
 - Placeholder scan: no unresolved implementation placeholder is required; migration work is explicitly excluded because the current schema already satisfies the feature.
 - Type consistency: `UpdateProfileCommand`, `ProfileResult`, `GetProfileHandler`, `UpdateProfileHandler`, `IUserRepository.UpdateAsync`, `ProfileResponse`, and `UpdateProfileRequest` are defined before later tasks consume them.
 - Dependency order: backend contract and tests precede application behavior, persistence, controller exposure, and verification. The frontend plan depends on the completed HTTP contract from Task 4.
+
+## Review remediation
+
+- Add unit coverage for whitespace-only new passwords and enforce the same
+  policy as registration in `UpdateProfileHandler`.
+- Extend the SQLite uniqueness-race test to verify a failed update leaves the
+  original persisted row unchanged.

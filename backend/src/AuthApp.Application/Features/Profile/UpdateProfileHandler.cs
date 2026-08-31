@@ -62,7 +62,7 @@ public sealed class UpdateProfileHandler
         }
         else if (passwordsAreAllPresent)
         {
-            if (command.NewPassword!.Length < 6)
+            if (string.IsNullOrWhiteSpace(command.NewPassword) || command.NewPassword.Length < 6)
             {
                 AddError(errors, "newPassword", "Password must be at least 6 characters.");
             }
