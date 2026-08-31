@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { Subject, throwError } from 'rxjs';
 
 import { AuthApiService } from './auth-api.service';
@@ -12,17 +13,26 @@ describe('authInterceptor', () => {
   let httpTesting: HttpTestingController;
   let session: jasmine.SpyObj<AuthSessionService>;
   let api: jasmine.SpyObj<AuthApiService>;
+  let router: jasmine.SpyObj<Router>;
 
   beforeEach(() => {
     session = jasmine.createSpyObj<AuthSessionService>('AuthSessionService', [
       'clearSession',
       'setSession',
     ], { accessToken: 'access-token-for-test' });
+    Object.defineProperty(session, 'accessToken', {
+      configurable: true,
+      enumerable: true,
+      writable: true,
+      value: 'access-token-for-test',
+    });
     api = jasmine.createSpyObj<AuthApiService>('AuthApiService', ['refresh']);
+    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
     TestBed.configureTestingModule({
       providers: [
         { provide: AuthSessionService, useValue: session },
         { provide: AuthApiService, useValue: api },
+        { provide: Router, useValue: router },
         provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
       ],
@@ -59,6 +69,15 @@ describe('authInterceptor', () => {
     });
   });
 
+  it('does not attach a Bearer token or refresh external URLs', () => {
+    http.get('https://telemetry.example.test/events').subscribe();
+
+    const request = httpTesting.expectOne('https://telemetry.example.test/events');
+    expect(request.request.headers.has('Authorization')).toBeFalse();
+    expect(api.refresh).not.toHaveBeenCalled();
+    request.flush({ ok: true });
+  });
+
   it('shares one refresh, retries each concurrent 401 request once, and does not recurse', () => {
     const outcomes: unknown[] = [];
     const refresh = new Subject<{ accessToken: string; expiresAtUtc: string; user: { id: string; name: string; email: string } }>();
@@ -89,6 +108,7 @@ describe('authInterceptor', () => {
     httpTesting.expectOne('/api/protected').flush(null, { status: 401, statusText: 'Unauthorized' });
 
     expect(session.clearSession).toHaveBeenCalledTimes(1);
+    expect(router.navigate).toHaveBeenCalledWith(['/login']);
     expect(result).toEqual(jasmine.any(Error));
   });
 
@@ -111,6 +131,7 @@ describe('authInterceptor', () => {
     retry.flush(null, { status: 401, statusText: 'Unauthorized' });
 
     expect(result).toEqual(jasmine.any(HttpErrorResponse));
+    expect(session.clearSession).toHaveBeenCalledTimes(1);
     expect(api.refresh).toHaveBeenCalledTimes(1);
     expect(httpTesting.match('/api/protected')).toHaveSize(0);
   });

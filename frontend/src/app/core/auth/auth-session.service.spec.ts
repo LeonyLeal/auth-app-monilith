@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 
 import { AuthApiService } from './auth-api.service';
 import { AuthResponse } from './auth.models';
@@ -61,6 +61,20 @@ describe('AuthSessionService', () => {
     expect(service.isAuthenticated).toBeFalse();
     expect(storage.removeItem).not.toHaveBeenCalled();
     expect(storage.clear).not.toHaveBeenCalled();
+  });
+
+  it('clears memory before a pending logout request completes', () => {
+    const logout = new Subject<void>();
+    api.login.and.returnValue(successfulSession());
+    api.logout.and.returnValue(logout.asObservable());
+    service.login({ email: 'ada@example.com', password: 'password-for-test' }).subscribe();
+
+    service.logout().subscribe();
+
+    expect(service.accessToken).toBeNull();
+    expect(service.currentUser).toBeNull();
+    expect(service.isAuthenticated).toBeFalse();
+    logout.complete();
   });
 
   it('treats an unexpired session as usable at a deterministic current time', () => {

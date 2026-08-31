@@ -9,3 +9,8 @@ export interface AuthResponse {
   expiresAtUtc: string;
   user: AuthUser;
 }
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
