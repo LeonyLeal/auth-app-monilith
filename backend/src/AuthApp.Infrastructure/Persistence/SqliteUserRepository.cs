@@ -56,6 +56,22 @@ public sealed class SqliteUserRepository : IUserRepository
         }
     }
 
+    public async Task UpdateAsync(User user, CancellationToken cancellationToken)
+    {
+        _dbContext.Users.Update(user);
+
+        try
+        {
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (IsNormalizedEmailUniqueConstraint(exception))
+        {
+            throw new ConflictException(
+                "email_already_registered",
+                "Email is already registered.");
+        }
+    }
+
     private static bool IsNormalizedEmailUniqueConstraint(DbUpdateException exception)
     {
         if (exception.InnerException is not SqliteException sqliteException)
