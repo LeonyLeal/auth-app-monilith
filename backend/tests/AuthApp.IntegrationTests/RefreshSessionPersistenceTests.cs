@@ -1,5 +1,6 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using AuthApp.Application.Common.Abstractions.Security;
 using AuthApp.Application.Common.Errors;
 using AuthApp.Domain.Auth;
 using AuthApp.Domain.Users;
@@ -115,6 +116,7 @@ public sealed class RefreshSessionPersistenceTests
             nowUtc.AddMinutes(1),
             CancellationToken.None);
         var sessions = await fixture.DbContext.RefreshSessions
+            .AsNoTracking()
             .OrderBy(session => session.CreatedAtUtc)
             .ToListAsync();
 
@@ -162,7 +164,9 @@ public sealed class RefreshSessionPersistenceTests
                 created.RawToken,
                 nowUtc.AddMinutes(2),
                 CancellationToken.None));
-        var sessions = await fixture.DbContext.RefreshSessions.ToListAsync();
+        var sessions = await fixture.DbContext.RefreshSessions
+            .AsNoTracking()
+            .ToListAsync();
 
         Assert.NotNull(firstRotation);
         Assert.Equal(2, sessions.Count);
@@ -193,10 +197,45 @@ public sealed class RefreshSessionPersistenceTests
                 CancellationToken.None));
 
         Assert.NotNull(rotation);
-        var activeReplacement = await fixture.DbContext.RefreshSessions.SingleAsync(
-            session => session.TokenHash == RefreshTokenGenerator.Hash(rotation.NewRawToken));
+        var activeReplacement = await fixture.DbContext.RefreshSessions
+            .AsNoTracking()
+            .SingleAsync(session => session.TokenHash == RefreshTokenGenerator.Hash(rotation.NewRawToken));
         Assert.NotNull(activeReplacement.RevokedAtUtc);
         Assert.Equal("reuse_detected", activeReplacement.RevocationReason);
+    }
+
+    [Fact]
+    public async Task Concurrent_rotations_from_independent_contexts_revoke_the_family_after_reuse()
+    {
+        await using var fixture = await ConcurrentRefreshStoreFixture.CreateAsync();
+        var nowUtc = new DateTime(2026, 8, 31, 12, 0, 0, DateTimeKind.Utc);
+        var created = await fixture.FirstStore.CreateAsync(
+            fixture.User.Id,
+            nowUtc,
+            CancellationToken.None);
+
+        await fixture.PreloadActiveSessionAsync();
+
+        var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var first = CaptureRotationAsync(fixture.FirstStore, created.RawToken, nowUtc, start.Task);
+        var second = CaptureRotationAsync(fixture.SecondStore, created.RawToken, nowUtc, start.Task);
+        start.SetResult();
+
+        var outcomes = await Task.WhenAll(first, second).WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.Equal(1, outcomes.Count(outcome => outcome.Rotation is not null));
+        Assert.Equal(1, outcomes.Count(outcome => outcome.Error is not null));
+        var failedOutcome = outcomes.Single(outcome => outcome.Error is not null);
+        Assert.IsType<RefreshSessionReuseDetectedException>(failedOutcome.Error);
+
+        await using var verificationContext = fixture.CreateVerificationContext();
+        var sessions = await verificationContext.RefreshSessions
+            .AsNoTracking()
+            .ToListAsync();
+
+        Assert.Equal(2, sessions.Count);
+        Assert.All(sessions, session => Assert.NotNull(session.RevokedAtUtc));
+        Assert.Contains(sessions, session => session.RevocationReason == "reuse_detected");
     }
 
     [Fact]
@@ -250,6 +289,140 @@ public sealed class RefreshSessionPersistenceTests
         ExpirationMinutes = 10,
         RefreshExpirationDays = 30
     };
+
+    private static async Task<RotationOutcome> CaptureRotationAsync(
+        SqliteRefreshSessionStore store,
+        string rawToken,
+        DateTime nowUtc,
+        Task start)
+    {
+        await start;
+
+        try
+        {
+            return new RotationOutcome(
+                await store.RotateAsync(rawToken, nowUtc, CancellationToken.None),
+                null);
+        }
+        catch (Exception exception)
+        {
+            return new RotationOutcome(null, exception);
+        }
+    }
+
+    private sealed record RotationOutcome(RefreshSessionRotation? Rotation, Exception? Error);
+
+    private sealed class ConcurrentRefreshStoreFixture : IAsyncDisposable
+    {
+        private readonly SqliteConnection _anchorConnection;
+        private readonly SqliteConnection _firstConnection;
+        private readonly SqliteConnection _secondConnection;
+        private readonly DbContextOptions<AuthDbContext> _options;
+
+        private ConcurrentRefreshStoreFixture(
+            SqliteConnection anchorConnection,
+            SqliteConnection firstConnection,
+            SqliteConnection secondConnection,
+            DbContextOptions<AuthDbContext> options,
+            AuthDbContext firstContext,
+            AuthDbContext secondContext,
+            User user)
+        {
+            _anchorConnection = anchorConnection;
+            _firstConnection = firstConnection;
+            _secondConnection = secondConnection;
+            _options = options;
+            FirstContext = firstContext;
+            SecondContext = secondContext;
+            User = user;
+            var jwtOptions = Microsoft.Extensions.Options.Options.Create(CreateJwtOptions());
+            FirstStore = new SqliteRefreshSessionStore(
+                firstContext,
+                new RefreshTokenGenerator(),
+                jwtOptions);
+            SecondStore = new SqliteRefreshSessionStore(
+                secondContext,
+                new RefreshTokenGenerator(),
+                jwtOptions);
+        }
+
+        public AuthDbContext FirstContext { get; }
+
+        public AuthDbContext SecondContext { get; }
+
+        public SqliteRefreshSessionStore FirstStore { get; }
+
+        public SqliteRefreshSessionStore SecondStore { get; }
+
+        public User User { get; }
+
+        public static async Task<ConcurrentRefreshStoreFixture> CreateAsync()
+        {
+            var connectionString = new SqliteConnectionStringBuilder
+            {
+                DataSource = $"refresh-session-concurrency-{Guid.NewGuid():N}",
+                Mode = SqliteOpenMode.Memory,
+                Cache = SqliteCacheMode.Shared,
+                DefaultTimeout = 5
+            }.ToString();
+            var anchorConnection = new SqliteConnection(connectionString);
+            await anchorConnection.OpenAsync();
+            var options = new DbContextOptionsBuilder<AuthDbContext>()
+                .UseSqlite(connectionString)
+                .Options;
+            await using (var setupContext = new AuthDbContext(options))
+            {
+                await setupContext.Database.MigrateAsync();
+                var user = User.Create(
+                    "Ada Lovelace",
+                    "ada@example.com",
+                    "ADA@EXAMPLE.COM",
+                    "hash");
+                setupContext.Users.Add(user);
+                await setupContext.SaveChangesAsync();
+            }
+
+            var firstConnection = new SqliteConnection(connectionString);
+            var secondConnection = new SqliteConnection(connectionString);
+            await firstConnection.OpenAsync();
+            await secondConnection.OpenAsync();
+            var firstContext = new AuthDbContext(
+                new DbContextOptionsBuilder<AuthDbContext>()
+                    .UseSqlite(firstConnection)
+                    .Options);
+            var secondContext = new AuthDbContext(
+                new DbContextOptionsBuilder<AuthDbContext>()
+                    .UseSqlite(secondConnection)
+                    .Options);
+            var persistedUser = await firstContext.Users.SingleAsync();
+
+            return new ConcurrentRefreshStoreFixture(
+                anchorConnection,
+                firstConnection,
+                secondConnection,
+                options,
+                firstContext,
+                secondContext,
+                persistedUser);
+        }
+
+        public async Task PreloadActiveSessionAsync()
+        {
+            await FirstContext.RefreshSessions.SingleAsync();
+            await SecondContext.RefreshSessions.SingleAsync();
+        }
+
+        public AuthDbContext CreateVerificationContext() => new(_options);
+
+        public async ValueTask DisposeAsync()
+        {
+            await FirstContext.DisposeAsync();
+            await SecondContext.DisposeAsync();
+            await _firstConnection.DisposeAsync();
+            await _secondConnection.DisposeAsync();
+            await _anchorConnection.DisposeAsync();
+        }
+    }
 
     private sealed class RefreshStoreFixture : IAsyncDisposable
     {
