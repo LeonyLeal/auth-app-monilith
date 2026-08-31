@@ -1,8 +1,8 @@
 # User Profile Management - Specification and Technical Design
 
-**Status:** Proposed for implementation review; endpoint direction approved  
-**Date:** 2026-08-31  
-**Source:** `docs/Desafio de Contratação de Desenvolvedor Full-Stack (.NET + Angular) - AI First - SDD.pdf`  
+**Status:** Proposed for implementation review; endpoint direction approved
+**Date:** 2026-08-31
+**Source:** `docs/Desafio de Contratação de Desenvolvedor Full-Stack (.NET + Angular) - AI First - SDD.pdf`
 **Related specifications:** `docs/superpowers/specs/2026-08-30-auth-app-design.md`, `docs/superpowers/specs/2026-08-31-login-jwt-design.md`
 
 ## 1. Purpose
