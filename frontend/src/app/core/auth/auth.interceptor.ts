@@ -37,6 +37,10 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
         return throwError(() => error);
       }
 
+      if (isInvalidCredentialsError(error)) {
+        return throwError(() => error);
+      }
+
       if (request.context.get(RETRIED_AFTER_REFRESH)) {
         session.clearSession();
         return throwError(() => error);
@@ -92,4 +96,11 @@ function isAuthenticationEndpoint(url: string): boolean {
 
 function isRelativeApiRequest(url: string): boolean {
   return url.startsWith('/api/');
+}
+
+function isInvalidCredentialsError(error: HttpErrorResponse): boolean {
+  const response = error.error;
+  return typeof response === 'object'
+    && response !== null
+    && (response as { code?: unknown }).code === 'invalid_credentials';
 }

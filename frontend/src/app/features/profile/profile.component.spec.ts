@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { By } from '@angular/platform-browser';
+import { provideRouter, RouterLink } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
 import { Subject, of, throwError } from 'rxjs';
 
 import { AuthSessionService } from '../../core/auth/auth-session.service';
@@ -11,12 +12,10 @@ import { ProfileComponent } from './profile.component';
 describe('ProfileComponent', () => {
   let api: jasmine.SpyObj<ProfileApiService>;
   let session: jasmine.SpyObj<AuthSessionService>;
-  let router: jasmine.SpyObj<Router>;
 
   beforeEach(() => {
     api = jasmine.createSpyObj<ProfileApiService>('ProfileApiService', ['getProfile', 'updateProfile']);
     session = jasmine.createSpyObj<AuthSessionService>('AuthSessionService', ['updateUser']);
-    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
     api.getProfile.and.returnValue(of(profile()));
 
     TestBed.configureTestingModule({
@@ -24,7 +23,7 @@ describe('ProfileComponent', () => {
       providers: [
         { provide: ProfileApiService, useValue: api },
         { provide: AuthSessionService, useValue: session },
-        { provide: Router, useValue: router },
+        provideRouter([]),
       ],
     });
   });
@@ -81,6 +80,43 @@ describe('ProfileComponent', () => {
     expect(fixture.nativeElement.textContent).toContain(
       'Complete all password fields to change your password.',
     );
+  });
+
+  it('rejects a whitespace-only name without sending a profile update', () => {
+    const fixture = createComponent();
+    fixture.componentInstance.form.patchValue({
+      name: '   ',
+      email: 'ada@example.com',
+    });
+
+    save(fixture);
+
+    expect(api.updateProfile).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.form.controls.name.hasError('required')).toBeTrue();
+  });
+
+  it('rejects a whitespace-only non-empty new password without sending a profile update', () => {
+    const fixture = createComponent();
+    fixture.componentInstance.form.patchValue({
+      name: 'Ada Lovelace',
+      email: 'ada@example.com',
+      currentPassword: 'current-password',
+      newPassword: '   ',
+      confirmNewPassword: '   ',
+    });
+
+    save(fixture);
+
+    expect(api.updateProfile).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.form.controls.newPassword.hasError('required')).toBeTrue();
+  });
+
+  it('uses an Angular router link to return to the dashboard', () => {
+    const fixture = createComponent();
+    const link = fixture.debugElement.query(By.directive(RouterLink));
+
+    expect(link).not.toBeNull();
+    expect(link.injector.get(RouterLink).urlTree?.toString()).toBe('/dashboard');
   });
 
   it('updates the session and clears password fields after a successful profile update', () => {

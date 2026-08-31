@@ -284,3 +284,12 @@ git commit -m "docs: verify profile frontend"
 - Placeholder scan: no unresolved implementation placeholder is required; all API paths, model fields, component controls, commands, and expected outputs are explicit.
 - Type consistency: `UpdateProfileRequest`, `ProfileApiService`, `AuthSessionService.updateUser`, and `ProfileComponent` are introduced before later tasks consume them.
 - Dependency order: frontend service and session contracts can be tested first, component work follows those contracts, routing follows the component, and complete verification follows the backend endpoint contract and all frontend tasks.
+
+## Review remediation
+
+- Prevent the auth interceptor from refreshing or clearing a valid session for
+  the profile's structured `401 invalid_credentials` response.
+- Use trim-aware profile validators for names, emails, and non-empty password
+  values, and add regression coverage for whitespace-only values.
+- Use Angular `routerLink` for profile-to-dashboard navigation so memory-only
+  authentication state survives in-app navigation.

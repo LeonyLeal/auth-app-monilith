@@ -131,7 +131,7 @@
       }
 
       <div class="flex items-center justify-between gap-4">
-        <a hlmBtn variant="outline" href="/dashboard">Back to dashboard</a>
+        <a hlmBtn variant="outline" routerLink="/dashboard">Back to dashboard</a>
         <button hlmBtn type="submit" [disabled]="isLoading || isSaving">
           @if (isSaving) { Saving... } @else { Save changes }
         </button>

@@ -9,6 +9,7 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
@@ -51,10 +52,38 @@ const passwordGroupValidator: ValidatorFn = (
   return newPassword === confirmNewPassword ? null : { passwordMismatch: true };
 };
 
+const trimmedRequired: ValidatorFn = (control: AbstractControl): ValidationErrors | null =>
+  control.value.trim().length === 0 ? { required: true } : null;
+
+const trimmedMinLength = (requiredLength: number): ValidatorFn =>
+  (control: AbstractControl): ValidationErrors | null => {
+    const actualLength = control.value.trim().length;
+    return actualLength > 0 && actualLength < requiredLength
+      ? { minlength: { requiredLength, actualLength } }
+      : null;
+  };
+
+const trimmedMaxLength = (requiredLength: number): ValidatorFn =>
+  (control: AbstractControl): ValidationErrors | null => {
+    const actualLength = control.value.trim().length;
+    return actualLength > requiredLength
+      ? { maxlength: { requiredLength, actualLength } }
+      : null;
+  };
+
+const trimmedEmail: ValidatorFn = (control: AbstractControl): ValidationErrors | null =>
+  control.value.trim().length === 0
+    ? null
+    : Validators.email({ value: control.value.trim() } as AbstractControl);
+
+const optionalTrimmedRequired: ValidatorFn = (control: AbstractControl): ValidationErrors | null =>
+  control.value === '' ? null : trimmedRequired(control);
+
 @Component({
   selector: 'app-profile',
   imports: [
     ReactiveFormsModule,
+    RouterLink,
     HlmButtonImports,
     HlmCardImports,
     HlmInputImports,
@@ -71,16 +100,16 @@ export class ProfileComponent implements OnInit {
     {
       name: new FormControl('', {
         nonNullable: true,
-        validators: [Validators.required, Validators.minLength(3), Validators.maxLength(100)],
+        validators: [trimmedRequired, trimmedMinLength(3), trimmedMaxLength(100)],
       }),
       email: new FormControl('', {
         nonNullable: true,
-        validators: [Validators.required, Validators.email, Validators.maxLength(254)],
+        validators: [trimmedRequired, trimmedEmail, trimmedMaxLength(254)],
       }),
       currentPassword: new FormControl('', { nonNullable: true }),
       newPassword: new FormControl('', {
         nonNullable: true,
-        validators: [Validators.minLength(6)],
+        validators: [optionalTrimmedRequired, trimmedMinLength(6)],
       }),
       confirmNewPassword: new FormControl('', { nonNullable: true }),
     },
