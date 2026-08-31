@@ -19,7 +19,7 @@ public interface IRefreshSessionStore
 
     /// <summary>
     /// Atomically rotates an active refresh session. Returns <see langword="null" />
-    /// for ordinary unknown, expired, or revoked tokens. Throws
+    /// for ordinary unknown or expired tokens. Throws
     /// <see cref="RefreshSessionReuseDetectedException" /> only when reuse was
     /// detected and the store has already atomically revoked the entire family.
     /// </summary>

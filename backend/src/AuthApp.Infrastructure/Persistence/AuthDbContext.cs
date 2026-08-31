@@ -1,3 +1,4 @@
+using AuthApp.Domain.Auth;
 using AuthApp.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,8 +13,11 @@ public sealed class AuthDbContext : DbContext
 
     public DbSet<User> Users => Set<User>();
 
+    public DbSet<RefreshSession> RefreshSessions => Set<RefreshSession>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfiguration(new UserConfiguration());
+        modelBuilder.ApplyConfiguration(new RefreshSessionConfiguration());
     }
 }
