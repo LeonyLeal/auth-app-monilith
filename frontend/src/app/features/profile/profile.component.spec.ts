@@ -40,6 +40,25 @@ describe('ProfileComponent', () => {
     expect(input(fixture, 'confirmNewPassword').value).toBe('');
   });
 
+  it('retries a failed profile load and displays the profile after the retry succeeds', () => {
+    api.getProfile.and.returnValues(
+      throwError(() => new HttpErrorResponse({ status: 503 })),
+      of(profile()),
+    );
+    const fixture = createComponent();
+
+    expect(api.getProfile).toHaveBeenCalledTimes(1);
+    expect(fixture.nativeElement.textContent).toContain('Unable to load your profile. Please try again.');
+
+    const retryButton = fixture.nativeElement.querySelector('button[type="button"]') as HTMLButtonElement;
+    retryButton.click();
+    fixture.detectChanges();
+
+    expect(api.getProfile).toHaveBeenCalledTimes(2);
+    expect(input(fixture, 'name').value).toBe('Ada Lovelace');
+    expect(input(fixture, 'email').value).toBe('ada@example.com');
+  });
+
   it('shows name and email validation errors without sending an invalid profile', () => {
     const fixture = createComponent();
     setInputValue(fixture, 'name', 'Al');
@@ -114,6 +133,34 @@ describe('ProfileComponent', () => {
 
     expect(fixture.nativeElement.textContent).toContain('Email is invalid.');
     expect(fixture.nativeElement.textContent).not.toContain('validation_error');
+    expect(fixture.nativeElement.textContent).not.toContain('Http failure response');
+  });
+
+  it('shows a safe generic message for a non-validation save failure', () => {
+    api.updateProfile.and.returnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 500,
+            statusText: 'Internal Server Error',
+            error: {
+              code: 'internal_error',
+              message: 'database details',
+              traceId: 'trace-123',
+            },
+          }),
+      ),
+    );
+    const fixture = createComponent();
+
+    save(fixture);
+
+    expect(fixture.nativeElement.textContent).toContain(
+      'Unable to update your profile. Please try again.',
+    );
+    expect(fixture.nativeElement.textContent).not.toContain('internal_error');
+    expect(fixture.nativeElement.textContent).not.toContain('database details');
+    expect(fixture.nativeElement.textContent).not.toContain('trace-123');
     expect(fixture.nativeElement.textContent).not.toContain('Http failure response');
   });
 
