@@ -5,8 +5,11 @@
       <p class="mt-2 text-muted-foreground">Your authenticated workspace is ready.</p>
     </div>
 
-    <button hlmBtn type="button" variant="outline" [disabled]="isLoggingOut" (click)="logout()">
-      @if (isLoggingOut) { Logging out... } @else { Log out }
-    </button>
+    <div class="flex items-center gap-2">
+      <a hlmBtn variant="outline" routerLink="/profile">Profile</a>
+      <button hlmBtn type="button" variant="outline" [disabled]="isLoggingOut" (click)="logout()">
+        @if (isLoggingOut) { Logging out... } @else { Log out }
+      </button>
+    </div>
   </div>
 </section>
