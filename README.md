@@ -128,6 +128,9 @@ Registration is complete. The next feature slices are:
 3. Profile management
 4. End-to-end and Docker smoke validation
 
+Future UI enhancement: add an accessible light/dark theme toggle with a
+persisted user preference.
+
 Authentication uses email/password credentials and a first-party JWT bearer
 token owned by this API. Social logins are not supported because they are not
 part of the challenge scope.
