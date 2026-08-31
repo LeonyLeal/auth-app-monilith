@@ -1,0 +1,171 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { Subject, of, throwError } from 'rxjs';
+
+import { AuthSessionService } from '../../core/auth/auth-session.service';
+import { AuthUser } from '../../core/auth/auth.models';
+import { ProfileApiService } from './profile-api.service';
+import { ProfileComponent } from './profile.component';
+
+describe('ProfileComponent', () => {
+  let api: jasmine.SpyObj<ProfileApiService>;
+  let session: jasmine.SpyObj<AuthSessionService>;
+  let router: jasmine.SpyObj<Router>;
+
+  beforeEach(() => {
+    api = jasmine.createSpyObj<ProfileApiService>('ProfileApiService', ['getProfile', 'updateProfile']);
+    session = jasmine.createSpyObj<AuthSessionService>('AuthSessionService', ['updateUser']);
+    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
+    api.getProfile.and.returnValue(of(profile()));
+
+    TestBed.configureTestingModule({
+      imports: [ProfileComponent],
+      providers: [
+        { provide: ProfileApiService, useValue: api },
+        { provide: AuthSessionService, useValue: session },
+        { provide: Router, useValue: router },
+      ],
+    });
+  });
+
+  it('loads the profile into name and email without populating password fields', () => {
+    const fixture = createComponent();
+
+    expect(api.getProfile).toHaveBeenCalledTimes(1);
+    expect(input(fixture, 'name').value).toBe('Ada Lovelace');
+    expect(input(fixture, 'email').value).toBe('ada@example.com');
+    expect(input(fixture, 'currentPassword').value).toBe('');
+    expect(input(fixture, 'newPassword').value).toBe('');
+    expect(input(fixture, 'confirmNewPassword').value).toBe('');
+  });
+
+  it('shows name and email validation errors without sending an invalid profile', () => {
+    const fixture = createComponent();
+    setInputValue(fixture, 'name', 'Al');
+    setInputValue(fixture, 'email', 'invalid');
+
+    save(fixture);
+
+    expect(api.updateProfile).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain('Name must be at least 3 characters.');
+    expect(fixture.nativeElement.textContent).toContain('Enter a valid email address.');
+  });
+
+  it('requires the complete password group before sending a password change', () => {
+    const fixture = createComponent();
+    setInputValue(fixture, 'newPassword', 'new-password');
+
+    save(fixture);
+
+    expect(api.updateProfile).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain(
+      'Complete all password fields to change your password.',
+    );
+  });
+
+  it('updates the session and clears password fields after a successful profile update', () => {
+    const updatedUser: AuthUser = {
+      id: 'user-1',
+      name: 'Grace Hopper',
+      email: 'grace@example.com',
+    };
+    api.updateProfile.and.returnValue(of(updatedUser));
+    const fixture = createComponent();
+    setInputValue(fixture, 'name', 'Grace Hopper');
+    setInputValue(fixture, 'email', 'grace@example.com');
+    setInputValue(fixture, 'currentPassword', 'current-password');
+    setInputValue(fixture, 'newPassword', 'new-password');
+    setInputValue(fixture, 'confirmNewPassword', 'new-password');
+
+    save(fixture);
+
+    expect(api.updateProfile).toHaveBeenCalledOnceWith({
+      name: 'Grace Hopper',
+      email: 'grace@example.com',
+      currentPassword: 'current-password',
+      newPassword: 'new-password',
+      confirmNewPassword: 'new-password',
+    });
+    expect(session.updateUser).toHaveBeenCalledOnceWith(updatedUser);
+    expect(fixture.nativeElement.textContent).toContain('Your profile has been updated.');
+    expect(input(fixture, 'currentPassword').value).toBe('');
+    expect(input(fixture, 'newPassword').value).toBe('');
+    expect(input(fixture, 'confirmNewPassword').value).toBe('');
+  });
+
+  it('shows a safe server email error without rendering the validation response internals', () => {
+    api.updateProfile.and.returnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            statusText: 'Bad Request',
+            error: {
+              code: 'validation_error',
+              errors: { email: ['Email is invalid.'] },
+            },
+          }),
+      ),
+    );
+    const fixture = createComponent();
+
+    save(fixture);
+
+    expect(fixture.nativeElement.textContent).toContain('Email is invalid.');
+    expect(fixture.nativeElement.textContent).not.toContain('validation_error');
+    expect(fixture.nativeElement.textContent).not.toContain('Http failure response');
+  });
+
+  it('disables saving and prevents a duplicate update while a request is in flight', () => {
+    const update = new Subject<AuthUser>();
+    api.updateProfile.and.returnValue(update.asObservable());
+    const fixture = createComponent();
+    const button = fixture.nativeElement.querySelector('button[type="submit"]') as HTMLButtonElement;
+
+    button.click();
+    fixture.detectChanges();
+    button.click();
+
+    expect(api.updateProfile).toHaveBeenCalledTimes(1);
+    expect(button.disabled).toBeTrue();
+    update.complete();
+  });
+});
+
+function createComponent() {
+  const fixture = TestBed.createComponent(ProfileComponent);
+  fixture.detectChanges();
+  return fixture;
+}
+
+function input(fixture: ReturnType<typeof createComponent>, controlName: string): HTMLInputElement {
+  return fixture.nativeElement.querySelector(
+    `input[formcontrolname="${controlName}"]`,
+  ) as HTMLInputElement;
+}
+
+function setInputValue(
+  fixture: ReturnType<typeof createComponent>,
+  controlName: string,
+  value: string,
+): void {
+  const formInput = input(fixture, controlName);
+  formInput.value = value;
+  formInput.dispatchEvent(new Event('input'));
+  fixture.detectChanges();
+}
+
+function save(fixture: ReturnType<typeof createComponent>): void {
+  const button = fixture.nativeElement.querySelector('button[type="submit"]') as HTMLButtonElement;
+  button.click();
+  fixture.detectChanges();
+}
+
+function profile(): AuthUser {
+  return {
+    id: 'user-1',
+    name: 'Ada Lovelace',
+    email: 'ada@example.com',
+  };
+}
