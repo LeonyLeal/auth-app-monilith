@@ -1,0 +1,91 @@
+import { HttpClient, HttpErrorResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { Subject, throwError } from 'rxjs';
+
+import { AuthApiService } from './auth-api.service';
+import { authInterceptor } from './auth.interceptor';
+import { AuthSessionService } from './auth-session.service';
+
+describe('authInterceptor', () => {
+  let http: HttpClient;
+  let httpTesting: HttpTestingController;
+  let session: jasmine.SpyObj<AuthSessionService>;
+  let api: jasmine.SpyObj<AuthApiService>;
+
+  beforeEach(() => {
+    session = jasmine.createSpyObj<AuthSessionService>('AuthSessionService', [
+      'clearSession',
+      'setSession',
+    ], { accessToken: 'access-token-for-test' });
+    api = jasmine.createSpyObj<AuthApiService>('AuthApiService', ['refresh']);
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: AuthSessionService, useValue: session },
+        { provide: AuthApiService, useValue: api },
+        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClientTesting(),
+      ],
+    });
+    http = TestBed.inject(HttpClient);
+    httpTesting = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => httpTesting.verify());
+
+  it('adds a Bearer token only to a protected API request when memory has one', () => {
+    http.get('/api/auth/me').subscribe();
+
+    expect(httpTesting.expectOne('/api/auth/me').request.headers.get('Authorization')).toBe(
+      'Bearer access-token-for-test',
+    );
+  });
+
+  it('does not attach a Bearer token to authentication endpoints', () => {
+    ['/api/auth/login', '/api/auth/register', '/api/auth/refresh', '/api/auth/logout'].forEach((url) => {
+      http.post(url, null).subscribe();
+      expect(httpTesting.expectOne(url).request.headers.has('Authorization')).toBeFalse();
+    });
+  });
+
+  it('shares one refresh, retries each concurrent 401 request once, and does not recurse', () => {
+    const outcomes: unknown[] = [];
+    const refresh = new Subject<{ accessToken: string; expiresAtUtc: string; user: { id: string; name: string; email: string } }>();
+    api.refresh.and.returnValue(refresh.asObservable());
+    http.get('/api/one').subscribe({ next: (value) => outcomes.push(value), error: (error) => outcomes.push(error) });
+    http.get('/api/two').subscribe({ next: (value) => outcomes.push(value), error: (error) => outcomes.push(error) });
+
+    const first = httpTesting.expectOne('/api/one');
+    const second = httpTesting.expectOne('/api/two');
+    first.flush(null, { status: 401, statusText: 'Unauthorized' });
+    second.flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    expect(api.refresh).toHaveBeenCalledTimes(1);
+    refresh.next(sessionResponse());
+    refresh.complete();
+
+    const retries = httpTesting.match((request) => request.url === '/api/one' || request.url === '/api/two');
+    expect(retries.length).toBe(2);
+    retries.forEach((request) => request.flush({ ok: true }));
+    expect(session.setSession).toHaveBeenCalledWith(sessionResponse());
+    expect(outcomes).toEqual([{ ok: true }, { ok: true }]);
+  });
+
+  it('clears memory and rethrows when the single refresh fails', () => {
+    let result: unknown;
+    api.refresh.and.returnValue(throwError(() => new Error('invalid session')));
+    http.get('/api/protected').subscribe({ error: (error) => (result = error) });
+    httpTesting.expectOne('/api/protected').flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    expect(session.clearSession).toHaveBeenCalledTimes(1);
+    expect(result).toEqual(jasmine.any(Error));
+  });
+});
+
+function sessionResponse() {
+  return {
+    accessToken: 'refreshed-token-for-test',
+    expiresAtUtc: '2030-01-01T00:00:00.000Z',
+    user: { id: 'user-1', name: 'Ada Lovelace', email: 'ada@example.com' },
+  };
+}
