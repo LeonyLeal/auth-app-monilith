@@ -34,6 +34,20 @@ describe('RegisterComponent', () => {
     httpTesting.expectNone('/api/auth/register');
   });
 
+  it('renders every registration input with a contrasting background and border', () => {
+    const fixture = TestBed.createComponent(RegisterComponent);
+
+    fixture.detectChanges();
+
+    const inputs = fixture.nativeElement.querySelectorAll('input');
+
+    expect(inputs.length).toBe(4);
+    inputs.forEach((input: HTMLInputElement) => {
+      expect(input.classList).toContain('bg-background');
+      expect(input.classList).toContain('border-input');
+    });
+  });
+
   it('does not send an HTTP request when password confirmation mismatches', () => {
     const fixture = TestBed.createComponent(RegisterComponent);
     const component = fixture.componentInstance;
